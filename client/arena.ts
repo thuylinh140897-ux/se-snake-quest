@@ -1,12 +1,10 @@
 import { colors, type Player, type State } from "../shared.ts";
-
-// Reserved for playback of a generated sound asset. The arena itself is silent.
-export function enableAudio() {}
+import { playGrow } from "./audio.ts";
 
 const tau = 2 * Math.PI;
 const world = { width: 1000, height: 560 };
 type Point = { x: number; y: number; distance: number };
-type Effect = { from: number; to: number; hit: number };
+type Effect = { from: number; to: number; hit: number; heard?: boolean };
 type Swimmer = {
   fallenAt?: number;
   id: string;
@@ -203,6 +201,10 @@ export class Arena {
       while (snake.queue.length && now > snake.queue[0].hit + 460)
         snake.queue.shift();
       const effect = snake.queue[0];
+      if (effect && !effect.heard && now >= effect.hit) {
+        effect.heard = true;
+        if (effect.to > effect.from) playGrow(effect.to - effect.from);
+      }
       const eating = !!effect && now < effect.hit && effect.to > effect.from;
       const length = effect
         ? now < effect.hit

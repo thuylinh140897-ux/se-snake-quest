@@ -6,6 +6,7 @@ import {
 } from "../shared.ts";
 import type { Socket } from "socket.io-client";
 import { scene, settings, penaltySummary } from "./battle.ts";
+import { playBossHit, playResult } from "./audio.ts";
 import { summaryHTML, bindSummary } from "./summary.ts";
 import { mapHTML, bindMap } from "./map.ts";
 import {
@@ -249,6 +250,11 @@ export function setupQuiz(
         ? ""
         : '<time id="clock"></time>') +
       "</div>";
+    if (strike) {
+      if (fight?.last?.attackers.length)
+        playBossHit(fight.last.attackers.length);
+      if (q.stationResult) playResult(q.stationResult.won);
+    }
     if (fight && !q.stationResult) html += scene(q, players, strike);
     if (q.stationResult && !q.reviewing) {
       const ceremony = q.stationResult;
@@ -257,7 +263,7 @@ export function setupQuiz(
           .filter((p) => p[kind])
           .map((p) => safe(p.name))
           .join(", ");
-      html += `<section class="station-ceremony ${ceremony.won ? "won" : "lost"}" aria-label="Vinh danh ${safe(ceremony.title)}"><div class="ceremony-heading"><span aria-hidden="true">${ceremony.won ? "🏆" : "🛡️"}</span><div><small>KẾT QUẢ TRẠM</small><h2>${ceremony.won ? "Chiến thắng!" : "Đã hoàn thành trận đấu"}</h2><p>${safe(ceremony.title)} · ${ceremony.won ? "Cả đội đã đánh bại Boss." : "Boss vẫn còn HP. Cùng ôn lại để tiến bộ nhé!"}</p></div></div><div class="ceremony-badges"><article class="ceremony-badge warrior"><span aria-hidden="true">⚔️</span><h3>Dũng sĩ ${safe(ceremony.title)}</h3><p>${winnerNames("warrior") || "Chưa mở khóa trong trận này"}</p><small>Đóng góp sát thương và cùng đội đánh bại Boss</small></article><article class="ceremony-badge king"><span aria-hidden="true">👑</span><h3>Vua rắn ${safe(ceremony.title)}</h3><p>${winnerNames("king") || "Chưa có học sinh được vinh danh"}</p><small>Rắn còn nhiều đốt nhất khi kết thúc trạm · Đồng hạng cùng nhận danh hiệu</small></article></div><h3>Bảng xếp hạng của trạm</h3><div class="ceremony-ranking" role="table" aria-label="Xếp hạng trạm"><div class="ceremony-rank-head" role="row"><span role="columnheader">Hạng</span><span role="columnheader">Học sinh</span><span role="columnheader">Sát thương</span><span role="columnheader">Đốt còn lại</span></div>${ceremony.players.map((p) => `<div data-defeated="${fight?.defeated?.includes(p.id) ?? false}" class="ceremony-rank-row ${p.id === me ? "mine" : ""}" role="row"><b role="cell">${p.rank}</b><span role="cell">${safe(p.name)}${p.id === me ? " (em)" : ""}${p.warrior ? " ⚔️" : ""}${p.king ? " 👑" : ""}${fight?.defeated?.includes(p.id) ? '<small class="ceremony-defeated">✕ Bị hạ · Trở lại ở trạm sau</small>' : ""}</span><span role="cell">${p.damage}</span><b role="cell">${p.length}</b></div>`).join("")}</div><p class="ceremony-saved">Danh hiệu và thành tích trạm được lưu trong phiên chơi này. Số đốt được giữ khi chơi tiếp sang trạm mới.</p>`;
+      html += `<section class="station-ceremony ${ceremony.won ? "won" : "lost"}" aria-label="Vinh danh ${safe(ceremony.title)}"><div class="ceremony-heading"><span aria-hidden="true">${ceremony.won ? "🏆" : "💔"}</span><div><small>KẾT QUẢ TRẠM</small><h2>${ceremony.won ? "Đã tiêu diệt được Boss!" : "Chưa tiêu diệt được Boss"}</h2><p>${safe(ceremony.title)} · ${ceremony.won ? "Chiến thắng! Cả đội đã đánh bại Boss." : (fight ? "Boss còn " + fight.hp + " HP. " : "") + "Cùng ôn lại để lần sau hạ được Boss nhé!"}</p></div></div><div class="ceremony-badges"><article class="ceremony-badge warrior ${ceremony.won ? "" : "missed"}"><span aria-hidden="true">⚔️</span><h3>Dũng sĩ ${safe(ceremony.title)}</h3><p>${winnerNames("warrior") || (ceremony.won ? "Chưa có học sinh được vinh danh" : "Chưa đạt được")}</p><small>${ceremony.won ? "Đóng góp sát thương và cùng đội đánh bại Boss" : "Cần tiêu diệt Boss để nhận danh hiệu này"}</small></article><article class="ceremony-badge king"><span aria-hidden="true">👑</span><h3>Vua rắn ${safe(ceremony.title)}</h3><p>${winnerNames("king") || "Chưa có học sinh được vinh danh"}</p><small>Rắn còn nhiều đốt nhất khi kết thúc trạm · Đồng hạng cùng nhận danh hiệu</small></article></div><h3>Bảng xếp hạng của trạm</h3><div class="ceremony-ranking" role="table" aria-label="Xếp hạng trạm"><div class="ceremony-rank-head" role="row"><span role="columnheader">Hạng</span><span role="columnheader">Học sinh</span><span role="columnheader">Sát thương</span><span role="columnheader">Đốt còn lại</span></div>${ceremony.players.map((p) => `<div data-defeated="${fight?.defeated?.includes(p.id) ?? false}" class="ceremony-rank-row ${p.id === me ? "mine" : ""}" role="row"><b role="cell">${p.rank}</b><span role="cell">${safe(p.name)}${p.id === me ? " (em)" : ""}${p.warrior ? " ⚔️" : ""}${p.king ? " 👑" : ""}${fight?.defeated?.includes(p.id) ? '<small class="ceremony-defeated">✕ Bị hạ · Trở lại ở trạm sau</small>' : ""}</span><span role="cell">${p.damage}</span><b role="cell">${p.length}</b></div>`).join("")}</div><p class="ceremony-saved">Danh hiệu và thành tích trạm được lưu trong phiên chơi này. Số đốt được giữ khi chơi tiếp sang trạm mới.</p>`;
       if (host) {
         html +=
           '<div class="ceremony-actions">' +

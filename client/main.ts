@@ -1,7 +1,8 @@
 import "./style.css";
 import { setupQuiz } from "./quiz.ts";
 import "./quiz.css";
-import { Arena, appearance, enableAudio } from "./arena.ts";
+import { Arena, appearance } from "./arena.ts";
+import { setScene } from "./audio.ts";
 import { io } from "socket.io-client";
 import QRCode from "qrcode";
 import { colors, stations, type QuizView, type State } from "../shared.ts";
@@ -45,6 +46,7 @@ function join() {
     main.textContent = "Hãy mở liên kết màn chiếu do giáo viên cung cấp.";
     return;
   }
+  setScene("home");
   main.className = "entry";
   main.innerHTML = `<section class="intro"><small>✦ &nbsp; KHOA HỌC THCS</small><h1>Snake<br><em>Quest</em></h1><div class="hero">${snake(0)}</div><p>Vật lí &nbsp; • &nbsp; Hóa học &nbsp; • &nbsp; Sinh học</p></section>
  <form><h2>${host ? "Tạo phòng chơi" : "Vào phòng chơi"}</h2>
@@ -127,6 +129,13 @@ function connect(token: string) {
                 ? "boss"
                 : "station";
     main.dataset.phase = stage;
+    setScene(
+      stage === "boss"
+        ? "boss"
+        : stage === "station" || stage === "review"
+          ? "station"
+          : "home",
+    );
     main.dataset.stationPhase = q.stationTask?.phase || q.step;
     const title = main.querySelector("#station-title");
     if (title)
@@ -143,7 +152,7 @@ function connect(token: string) {
           : stage === "boss"
             ? "BOSS BATTLE"
             : stage === "ceremony"
-              ? "VINH DANH TRẠM"
+              ? "KẾT QUẢ TRẠM"
               : stage === "summary"
                 ? "HOÀN THÀNH"
                 : "TRẠM " + (q.station + 1) + " / " + (q.stationCount ?? 3);
@@ -155,7 +164,9 @@ function connect(token: string) {
           : q.stationTask?.phase === "review"
             ? "Cùng chữa bài"
             : stage === "ceremony"
-              ? "Đã hoàn thành trạm"
+              ? q.stationResult?.won
+                ? "Đã tiêu diệt được Boss"
+                : "Chưa tiêu diệt được Boss"
               : "Sẵn sàng cho thử thách";
     updateClock();
     if (lastState) renderArena(lastState);
@@ -255,6 +266,8 @@ function connect(token: string) {
     }
     const playing = phase === "playing";
     main.dataset.roomPhase = phase;
+    if (!playing) setScene("home");
+    else if (s.practice) setScene("station");
     main.className = "room " + role + (playing ? " live" : "");
     main.dataset.phase = "station";
     main.dataset.view = "single";
@@ -317,13 +330,11 @@ function connect(token: string) {
       };
       if (!playing)
         $("#start").onclick = () => {
-          enableAudio();
           command("start");
         };
       else {
         if (document.querySelector("#mute"))
           $("#mute").onclick = () => {
-            enableAudio();
             command({ type: "mute", value: !muted });
           };
         if (s.practice)
@@ -332,7 +343,6 @@ function connect(token: string) {
             ["minus", -1],
           ] as const) {
             $("#" + id).onclick = () => {
-              enableAudio();
               const amount = $("#amount") as HTMLInputElement;
               if (!amount.reportValidity() || !amount.value)
                 return tell("Nhập từ 1 đến 20 đốt.");

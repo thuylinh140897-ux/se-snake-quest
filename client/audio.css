@@ -1,0 +1,65 @@
+header #role {
+  margin-left: auto;
+}
+.sound {
+  position: relative;
+  flex: none;
+}
+.sound > summary {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #2c365f;
+  color: #dce3ff;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  list-style: none;
+}
+.sound > summary::-webkit-details-marker {
+  display: none;
+}
+.sound > div {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 30;
+  width: min(250px, 86vw);
+  padding: 14px 16px;
+  border: 1px solid #535e92;
+  border-radius: 16px;
+  background: #171f45;
+  box-shadow: 0 12px 30px #050817c0;
+}
+.sound label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0;
+  cursor: pointer;
+}
+.sound input {
+  padding: 0;
+  margin: 0;
+  accent-color: var(--mint);
+}
+.sound input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+}
+.sound input[type="range"] {
+  height: 26px;
+  margin-bottom: 8px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.sound input:disabled {
+  opacity: 0.35;
+}
+@media (max-width: 760px) {
+  .sound > summary {
+    padding: 7px 9px;
+    font-size: 12px;
+  }
+}

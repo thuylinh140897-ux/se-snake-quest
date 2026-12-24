@@ -87,6 +87,9 @@
   font-size: clamp(26px, 3.2vw, 42px);
   color: #ffdb69;
 }
+.station-ceremony.lost .ceremony-heading h2 {
+  color: #ff9aae;
+}
 .ceremony-heading p {
   margin: 8px 0 0;
   color: #c8d8ec;
@@ -126,6 +129,40 @@
   color: #afc3de;
   line-height: 1.5;
   letter-spacing: 0.5px;
+}
+/* Boss survived: this badge must not read as an award. */
+#quiz .ceremony-badge.missed {
+  border: 2px dashed #4b5266;
+  background: #161b2b;
+}
+.ceremony-badge.missed > span {
+  position: relative;
+  display: inline-block;
+  color: transparent;
+  text-shadow: 0 0 0 #6b7286;
+}
+.ceremony-badge.missed > span::after {
+  content: "✕";
+  position: absolute;
+  right: -16px;
+  bottom: 4px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #d8455f;
+  color: white;
+  font:
+    900 17px/28px "Segoe UI",
+    Arial,
+    sans-serif;
+  text-shadow: none;
+}
+#quiz .ceremony-badge.missed h3,
+.ceremony-badge.missed small {
+  color: #8d94a8;
+}
+.ceremony-badge.missed p {
+  color: #adb3c3;
 }
 .ceremony-ranking {
   border: 1px solid #3d5572;
