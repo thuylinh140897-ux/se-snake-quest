@@ -43,7 +43,7 @@ Trên Host, nhập PIN, đánh dấu **Thử hoạt ảnh với 3 rắn mẫu** 
 
 Mỗi rắn bắt đầu với 0 điểm và 5 đốt ngoài phần đầu. Mỗi đốt thực tăng hoặc giảm tương ứng 1 điểm trong phòng thử, tối thiểu 1 đốt (−4 điểm). Bảng số cập nhật ngay từ SQLite. Khi thưởng, rắn đuổi theo thức ăn trong khoảng 0,95 giây rồi hiện thêm đốt. Khi bị trừ, đuôi tỏa tia sáng. Các lần thay đổi liên tiếp được diễn lần lượt. Mở lại trang sẽ thấy ngay độ dài chính thức.
 
-Bản cập nhật hiện chạy không âm thanh. Hiệu ứng ánh sáng, thức ăn và thay đổi đốt vẫn hoạt động.
+Âm thanh được tạo trực tiếp trong trình duyệt (`client/audio.ts`), không dùng tệp nhạc ngoài: nhạc trang chủ và bản đồ, nhạc trong trạm, nhạc đánh Boss, tiếng tăng đốt, tiếng Boss mất HP, đoạn nhạc thắng/thua và tiếng bấm trên màn hình giáo viên. Nút **Âm thanh** ở góc trên chỉnh riêng nhạc và hiệu ứng. Máy giáo viên bật sẵn; máy học sinh và màn chiếu tắt sẵn. Trình duyệt chỉ phát tiếng sau lần bấm đầu tiên trên trang.
 
 ## Điều hành ba trạm
 
