@@ -1,0 +1,274 @@
+.station-map {
+  min-width: 0;
+}
+.map-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+}
+.map-heading small {
+  font-size: 11px;
+  letter-spacing: 1.8px;
+  color: #49e6c1;
+  font-weight: 900;
+}
+.map-heading h2 {
+  font-size: clamp(24px, 3.2vw, 38px);
+  margin: 10px 0;
+}
+.map-heading p,
+.map-footnote,
+.map-wait {
+  color: #b7c8eb;
+  line-height: 1.6;
+}
+.map-heading p {
+  margin: 0;
+  max-width: 680px;
+}
+.map-progress {
+  flex: none;
+  text-align: right;
+}
+.map-progress b {
+  display: block;
+  font-size: 36px;
+  color: #ffe28b;
+}
+.map-progress b span {
+  font-size: 20px;
+  color: #aab7d7;
+}
+.map-progress small {
+  letter-spacing: 0;
+  font-size: 12px;
+  color: #aab7d7;
+}
+.map-progress-bar {
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #29345b;
+  margin: 22px 0 14px;
+}
+.map-progress-bar::-webkit-progress-bar {
+  background: #29345b;
+}
+.map-progress-bar::-webkit-progress-value {
+  background: linear-gradient(90deg, #39e9b9, #89ecff);
+  border-radius: 999px;
+}
+.map-progress-bar::-moz-progress-bar {
+  background: #39e9b9;
+}
+.map-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 0 0 22px;
+}
+.map-actions button.map-main {
+  width: auto;
+  min-width: 250px;
+  background: #3fe9b9;
+  color: #062b38;
+  padding: 15px 24px;
+  font-weight: 900;
+  box-shadow: 0 4px 0 #158a7a;
+}
+.map-actions button.map-stop {
+  width: auto;
+  background: #29375d;
+  color: #d6e0f6;
+  box-shadow: none;
+}
+.map-wait {
+  margin: 8px 0;
+  display: block;
+}
+.map-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+.map-grid .map-station {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  border: 1px solid #405075;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #1c3154, #19223f);
+  padding: 19px;
+  box-shadow: inset 0 1px 0 #ffffff0c;
+  overflow-wrap: anywhere;
+}
+.map-grid .map-station.subject-1 {
+  background: linear-gradient(145deg, #332956, #1c2445);
+}
+.map-grid .map-station.subject-2 {
+  background: linear-gradient(145deg, #173d40, #17243e);
+}
+.map-card-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.map-number {
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  color: #a8c6f3;
+}
+.map-state {
+  font-size: 10px;
+  font-weight: 800;
+  background: #ffffff10;
+  border-radius: 99px;
+  padding: 5px 8px;
+  color: #afc2e6;
+}
+.map-icon {
+  display: block;
+  font-size: 34px;
+  margin: 20px 0 8px;
+}
+.map-grid .map-station h3 {
+  font-size: 18px;
+  line-height: 1.35;
+  margin: 4px 0 10px;
+  flex: 1;
+}
+.map-grid .map-station p {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #b5c6e7;
+  margin: 0;
+}
+.map-grid .map-station.completed {
+  border-color: #42caab80;
+  background: linear-gradient(145deg, #1b4248, #1a2b40);
+}
+.map-station.completed .map-state {
+  background: #30dcbf25;
+  color: #6ef1ce;
+}
+.map-grid .map-station.current {
+  border-color: #ffdc77;
+  box-shadow: 0 0 0 2px #ffdc7720;
+}
+.map-footnote {
+  font-size: 12px;
+  margin: 19px 0 0;
+}
+.room[data-phase="map"] #arena-panel {
+  display: none;
+}
+.room.live[data-phase="map"] #quiz {
+  padding: clamp(18px, 2.5vw, 30px);
+}
+.lobby-map {
+  margin-top: 24px;
+}
+.room:not(.live) .station-map .map-grid {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+@media (max-width: 640px) {
+  .map-heading {
+    gap: 12px;
+  }
+  .map-progress b {
+    font-size: 27px;
+  }
+  .map-progress b span {
+    font-size: 16px;
+  }
+  .map-progress small {
+    font-size: 10px;
+  }
+  .map-heading h2 {
+    font-size: 24px;
+  }
+  .map-heading > div:first-child {
+    min-width: 0;
+  }
+  .map-heading p {
+    font-size: 13px;
+  }
+  .map-grid,
+  .room:not(.live) .station-map .map-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .map-grid .map-station {
+    padding: 13px;
+    border-radius: 14px;
+  }
+  .map-grid .map-station h3 {
+    font-size: 15px;
+  }
+  .map-grid .map-station p {
+    font-size: 11px;
+  }
+  .map-number {
+    font-size: 11px;
+    letter-spacing: 1px;
+  }
+  .map-state {
+    font-size: 9px;
+    padding: 4px 6px;
+  }
+  .map-icon {
+    font-size: 28px;
+    margin: 15px 0 6px;
+  }
+  .map-actions button.map-main,
+  .map-actions button.map-stop {
+    width: 100%;
+    min-width: 0;
+  }
+  .map-actions {
+    gap: 4px;
+  }
+  .map-progress {
+    max-width: 100px;
+  }
+}
+@media (max-width: 350px) {
+  .map-grid,
+  .room:not(.live) .station-map .map-grid {
+    grid-template-columns: 1fr;
+  }
+  .map-heading {
+    flex-wrap: wrap;
+  }
+  .map-progress {
+    text-align: left;
+  }
+}
+.map-grid .map-station.locked {
+  background: #19223a;
+  border-color: #39435e;
+  opacity: 0.65;
+}
+.map-station.locked .map-icon {
+  filter: grayscale(1);
+}
+.map-station.locked .map-state {
+  background: #ffffff08;
+  color: #b7bfce;
+}
+.map-availability {
+  font-size: 12px;
+  color: #a9c2e6;
+  line-height: 1.5;
+  margin: 17px 0 -8px;
+}
