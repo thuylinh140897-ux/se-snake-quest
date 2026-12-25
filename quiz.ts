@@ -454,20 +454,25 @@ export function quizzes(db: DatabaseSync) {
       if (role !== "host") return "Chỉ giáo viên được chọn trạm.";
       if (q.revision !== a.revision)
         return "Lượt đã thay đổi. Hãy kiểm tra lại.";
-      if (a.op === "map:random" && q.step === "map") {
+      if (["map:pick", "map:random"].includes(a.op) && q.step === "map") {
         if (onlineIds && onlineIds.length === 0)
           return "Cần ít nhất 1 học sinh trực tuyến.";
         const remaining = q.bank.flatMap((_, i) =>
           q.completedStations?.includes(i) ? [] : [i],
         );
         if (!remaining.length) return "Đã hoàn thành các trạm có câu hỏi.";
+        if (a.op === "map:pick" && !remaining.includes(a.target as number))
+          return "Trạm này đã chơi hoặc chưa có câu hỏi. Hãy chọn trạm khác.";
         const roster = db
           .prepare("SELECT * FROM players WHERE code=?")
           .all(code)
           .filter((p) => p.active !== 0)
           .map((p) => String(p.id));
         if (!roster.length) return "Cần ít nhất 1 học sinh tham gia.";
-        q.station = remaining[randomInt(remaining.length)];
+        q.station =
+          a.op === "map:pick"
+            ? a.target!
+            : remaining[randomInt(remaining.length)];
         q.index = 0;
         startStation(q, roster);
         q.revision++;
@@ -492,7 +497,7 @@ export function quizzes(db: DatabaseSync) {
     }
     if (q && a && typeof a.op === "string" && a.op.startsWith("station:")) {
       if (q.mapMode && q.step === "map")
-        return "Giáo viên cần bốc một trạm trước.";
+        return "Giáo viên cần chọn một trạm trước.";
       const error = stationAction(code, role, id, a);
       if (!error && a.op === "station:boss") {
         const latest = read(code)!;

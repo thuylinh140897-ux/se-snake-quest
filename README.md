@@ -14,7 +14,7 @@ Luồng mặc định: mở trạm một lần → học sinh làm 3 câu chung 
 2. Trên máy giáo viên, mở [Host](http://localhost:3210/host), nhập PIN in trong cửa sổ máy chủ và chọn **Tạo phòng**. Giữ kín PIN. Mỗi lần khởi động máy chủ tạo PIN mới.
 3. Chiếu chính trang Host lên màn hình lớp. Sân rắn, câu hỏi, chữa bài, Boss và vinh danh cùng nằm trên một trang; không cần mở tab trình chiếu.
 4. Học sinh dùng chung mạng với máy chủ. Quét QR dưới mã phòng trên trang Host hoặc vào địa chỉ LAN có đuôi /play rồi nhập mã 6 ký tự. Chọn tên và màu rắn. Không dùng localhost trên điện thoại.
-5. Chỉ cần 1 em trực tuyến. Các thiết bị thấy bản đồ trạm; bấm **Bốc trạm và bắt đầu** để máy chủ chọn ngẫu nhiên một trạm chưa chơi, khóa đăng ký mới và mở câu đầu. **Đóng phòng** kết thúc phiên trên mọi thiết bị. Dùng Ctrl+C để dừng máy chủ sau buổi học.
+5. Chỉ cần 1 em trực tuyến. Các thiết bị thấy bản đồ trạm; bấm **Bắt đầu và chọn trạm** để khóa đăng ký mới, rồi bấm **Chơi trạm này** ở trạm muốn mở. **Đóng phòng** kết thúc phiên trên mọi thiết bị. Dùng Ctrl+C để dừng máy chủ sau buổi học.
 
 Nếu không vào được từ điện thoại, kiểm tra đúng IP, mạng có chặn giao tiếp giữa thiết bị hay không và quyền truy cập cổng TCP 3210 trên mạng riêng. Bản này dùng HTTP cho thử nghiệm trên LAN tin cậy. Không mở cổng ra Internet. Dùng biệt danh và không nhập thông tin cá nhân.
 
@@ -48,7 +48,7 @@ Mỗi rắn bắt đầu với 0 điểm và 5 đốt ngoài phần đầu. Mỗ
 ## Điều hành ba trạm
 
 1. Tạo phòng thường. Đặt thời lượng Vật lí, Hóa học và Sinh học từ 1 đến 120 phút, mặc định 15 phút mỗi trạm. Chiếu chính trang Host.
-2. Khi có ít nhất một học sinh, bấm **Bốc trạm và bắt đầu**. Máy chủ bắt đầu đồng hồ chung và đồng hồ câu riêng của từng học sinh. Tải lại trang không đặt lại các đồng hồ.
+2. Khi có ít nhất một học sinh, bấm **Bắt đầu và chọn trạm**, rồi bấm **Chơi trạm này** ở một trạm chưa chơi. Máy chủ bắt đầu đồng hồ chung và đồng hồ câu riêng của từng học sinh. Tải lại trang không đặt lại các đồng hồ.
 3. Mỗi em làm lần lượt 3 câu chung. Nộp hoặc hết thời gian câu hiện tại mới chuyển sang câu tiếp theo. Sau đó hiện 3 lựa chọn: thử thách 1, thử thách 2 và phục hồi. Các em chọn câu muốn làm hoặc bấm bỏ qua. Không thưởng tốc độ, chưa hiện đúng/sai và chưa cộng đốt trong lúc làm bài.
 4. Giáo viên quan sát tất cả rắn cùng chạy trong một sân và tiến độ nộp bài. Hết giờ tự khóa hoặc giáo viên chọn **Kết thúc trạm & chữa bài**. Học sinh chỉ xem kết quả của chính mình.
 5. Trong khu vực chữa bài ngay dưới sân, kiểm tra các bài đã được cộng điểm tự động. Bài cần chấm hiện sẵn; tích đúng/sai cập nhật đốt ngay, sửa lại chỉ tính chênh lệch. Có thể hiện/ẩn đáp án trên màn hình học sinh khi giảng. Bấm **Chốt điểm cả trạm** một lần. Nếu còn bài chờ chấm, chưa được chốt điểm hay chuyển Boss.

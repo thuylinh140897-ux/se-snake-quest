@@ -504,6 +504,7 @@ io.on("connection", (socket) => {
           "station:score",
           "station:close",
           "station:grade",
+          "map:pick",
           "map:random",
           "map:home",
         ].includes(action.op)
@@ -537,17 +538,6 @@ io.on("connection", (socket) => {
         Date.now(),
         code,
       );
-      const current = quiz.read(code)!;
-      if (current.mapMode) {
-        const error = quiz.apply(code, "host", "", {
-          op: "map:random",
-          revision: current.revision,
-        } as Action);
-        if (error) {
-          publish(code);
-          return reply(error);
-        }
-      }
     } else if (action?.type === "mute" && typeof action.value === "boolean") {
       db.prepare("UPDATE rooms SET muted=? WHERE code=?").run(
         Number(action.value),
