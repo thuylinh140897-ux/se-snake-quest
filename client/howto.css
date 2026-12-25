@@ -1,0 +1,159 @@
+.howto-open {
+  flex: none;
+  width: auto;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #2c365f;
+  color: #dce3ff;
+  box-shadow: none;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.howto-open span {
+  letter-spacing: 0;
+}
+.howto-line {
+  margin: 18px 0 0;
+  text-align: center;
+}
+.howto-line button {
+  display: inline-block;
+  width: auto;
+  margin: 0;
+  padding: 10px 18px;
+  background: #2c365f;
+  color: #dce3ff;
+  box-shadow: none;
+  font-size: 15px;
+}
+.sheet {
+  width: min(760px, 94vw);
+  max-width: none;
+  max-height: 92vh;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid #535e92;
+  border-radius: 22px;
+  background: #171f45;
+  color: #f7f7ff;
+  box-shadow: 0 20px 60px #03051180;
+}
+.sheet::backdrop {
+  background: #050817c9;
+}
+.sheet-body {
+  padding: 0 clamp(18px, 3vw, 32px) clamp(18px, 3vw, 28px);
+}
+.sheet-top {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 0 12px;
+  background: #171f45;
+}
+.sheet-top h2 {
+  margin: 0;
+  color: #ffcf55;
+}
+.sheet .sheet-close {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  background: #2c365f;
+  color: #dce3ff;
+  box-shadow: none;
+}
+.howto ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.howto li {
+  display: flex;
+  gap: 14px;
+  padding: 14px 0;
+  border-top: 1px solid #343e6d;
+}
+.howto li > div {
+  flex: 1;
+  min-width: 0;
+}
+.howto-icon {
+  flex: none;
+  font-size: 26px;
+  line-height: 1.2;
+}
+.howto h3 {
+  margin: 0 0 4px;
+  font-size: 18px;
+}
+.howto p {
+  margin: 4px 0;
+  font-weight: 500;
+  color: #d3daf5;
+}
+.howto b {
+  color: #fff;
+}
+.howto table {
+  width: 100%;
+  margin: 10px 0;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+.howto th,
+.howto td {
+  padding: 8px 10px;
+  border: 1px solid #434e80;
+  text-align: left;
+  vertical-align: top;
+}
+.howto th {
+  background: #232d59;
+}
+@media (min-width: 1100px) {
+  .howto {
+    width: min(920px, 94vw);
+    font-size: 18px;
+  }
+  .howto h3 {
+    font-size: 21px;
+  }
+  .howto table {
+    font-size: 17px;
+  }
+}
+@media (max-width: 760px) {
+  .howto-open {
+    padding: 7px 9px;
+    font-size: 12px;
+  }
+  .howto-icon {
+    font-size: 22px;
+  }
+}
+@media (max-width: 480px) {
+  /* The page itself already tells pupils apart from the teacher. */
+  header #role {
+    width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  header:has(.howto-open) {
+    padding: 16px 0;
+    gap: 6px;
+  }
+  .howto th,
+  .howto td {
+    padding: 6px 7px;
+    font-size: 13px;
+  }
+}

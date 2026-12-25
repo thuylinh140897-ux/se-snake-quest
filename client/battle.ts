@@ -50,7 +50,8 @@ function creature(i: number) {
 export function scene(q: QuizView, players: Player[], animate: boolean) {
   const subject = q.stationSubject ?? q.station % 3;
   const bossName = esc(
-    bosses[subject] + (q.stationTitle ? " · " + q.stationTitle : ""),
+    (q.bossName ?? bosses[subject]) +
+      (q.stationTitle ? " · " + q.stationTitle : ""),
   );
   const b = q.battle!,
     r = b.rules,

@@ -9,6 +9,7 @@ import type {
 } from "../report-types.ts";
 import Papa from "papaparse";
 import { download } from "./sheets.ts";
+import { studyButton } from "./study.ts";
 import "./summary.css";
 const esc = (x: unknown) =>
   String(x ?? "")
@@ -256,7 +257,8 @@ export function summaryHTML(
     wins +
     "/" +
     report.bosses.length +
-    " Boss đã đánh bại</span></div>";
+    " Boss đã đánh bại</span></div>" +
+    (host ? studyButton() : "");
   html +=
     "<h3>Bảng xếp hạng</h3>" +
     table(

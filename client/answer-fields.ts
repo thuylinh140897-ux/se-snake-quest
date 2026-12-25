@@ -35,6 +35,10 @@ export function answerFields(card: Prompt, active = true) {
   }
   if (card.kind === "ordering")
     return `<p class="answer-help">${active ? "Chọn thứ tự cho từng mục, mỗi vị trí dùng một lần." : "Sắp xếp các mục sau theo thứ tự đúng."}</p><div class="answer-parts">${options.map((v, i) => `<label class="answer-part"><span><b>${String.fromCharCode(65 + i)}.</b> ${esc(v)}</span>${active ? `<select name="a${i}" required aria-label="Thứ tự mục ${i + 1}"><option value="">Vị trí…</option>${options.map((_, j) => `<option value="${j + 1}">${j + 1}</option>`).join("")}</select>` : ""}</label>`).join("")}</div>`;
+  if (card.kind === "number" && parts[0])
+    return active
+      ? `<div class="answer-unit"><input name="value" type="text" inputmode="decimal" maxlength="40" required aria-label="Bài làm" autocomplete="off" placeholder="Nhập số…"><b>${esc(parts[0])}</b></div>`
+      : "";
   return active
     ? `<textarea name="value" maxlength="1200" required rows="${card.kind === "essay" ? 5 : 2}" aria-label="Bài làm" placeholder="Nhập câu trả lời của em…"></textarea>`
     : "";

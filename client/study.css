@@ -1,0 +1,56 @@
+button.study-open,
+#quiz button.study-open {
+  background: #b9adff;
+  color: #1b2548;
+  box-shadow: 0 4px #6b56b5;
+}
+#quiz button.study-open {
+  width: auto;
+  margin: 0;
+  padding: 13px 20px;
+}
+#quiz .ceremony-saved + button.study-open,
+#quiz .finish + button.study-open {
+  margin: 14px 0;
+}
+#quiz .map-actions button.study-open {
+  margin: 12px 0 6px;
+  padding: 11px 18px;
+}
+#room-controls button.study-open {
+  margin: 8px 0;
+  padding: 10px;
+}
+.sheet.study {
+  width: min(520px, 94vw);
+}
+.study-form label {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 10px 0;
+  color: #e6ebff;
+  cursor: pointer;
+}
+.study-form label:has(:disabled) {
+  opacity: 0.5;
+}
+.study-form input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: var(--mint);
+}
+.study-form fieldset {
+  margin-bottom: 14px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #343e6d;
+}
+.study-status {
+  min-height: 1.5em;
+  margin: 10px 0 0;
+}
+.study-save {
+  margin-top: 10px;
+}

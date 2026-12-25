@@ -75,6 +75,27 @@
     font-size: 12px;
   }
 }
+.answer-unit {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+}
+.answer-unit input {
+  flex: 1;
+  min-width: 0;
+  max-width: 260px;
+  padding: 12px;
+  border: 1px solid #687ba5;
+  border-radius: 9px;
+  background: #111b36;
+  color: #fff;
+  font: inherit;
+  font-size: 18px;
+}
+.answer-unit b {
+  font-size: 20px;
+}
 .answer-part em {
   font-style: normal;
   text-shadow: none;

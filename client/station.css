@@ -581,3 +581,20 @@
 .student-question {
   box-shadow: none;
 }
+/* Đề nhiều dòng và hình minh họa KHTN 7. */
+.student-question h3,
+.station-option h4,
+.station-manual-question h4,
+.station-result summary span,
+.station-teacher-question summary span,
+#quiz h3,
+.ceremony-final-answer p,
+.question-description b {
+  white-space: pre-line;
+}
+#quiz img[src^="/khtn7/"] {
+  width: min(640px, 100%);
+  height: auto;
+  max-height: none;
+  margin: 14px auto;
+}

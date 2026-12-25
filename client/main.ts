@@ -3,6 +3,8 @@ import { setupQuiz } from "./quiz.ts";
 import "./quiz.css";
 import { Arena, appearance } from "./arena.ts";
 import { setScene } from "./audio.ts";
+import "./howto.ts";
+import { setupStudy, studyButton } from "./study.ts";
 import { io } from "socket.io-client";
 import QRCode from "qrcode";
 import { colors, stations, type QuizView, type State } from "../shared.ts";
@@ -52,13 +54,13 @@ function join() {
  <form><h2>${host ? "Tạo phòng chơi" : "Vào phòng chơi"}</h2>
  ${
    host
-     ? `<label>PIN giáo viên<input name="pin" type="password" required placeholder="Nhập PIN của trung tâm"></label><details class="advanced"><summary>Cài đặt nâng cao</summary><p>Bốc một trạm ngẫu nhiên trong bộ câu hỏi. Chơi xong trở về bản đồ để chọn trạm mới.</p><input type="hidden" name="preset" value="default"><fieldset><legend>Thời lượng bộ mẫu (phút)</legend><div class="minutes">${["Vật lí", "Hóa học", "Sinh học"].map((s, i) => "<label>" + s + '<input type="number" required min="1" max="120" name="time' + i + '" value="15"></label>').join("")}</div></fieldset><label class="practice"><input type="checkbox" name="practice"> Thử hoạt ảnh với 3 rắn mẫu</label><a href="/bank" class="bank-link">Ngân hàng câu hỏi · Bộ game →</a></details>`
+     ? `<label>PIN giáo viên<input name="pin" type="password" required placeholder="Nhập PIN của trung tâm"></label><label>Bộ nội dung<select name="grade"><option value="9">KHTN 9</option><option value="7">KHTN 7</option></select></label><details class="advanced"><summary>Cài đặt nâng cao</summary><p>Bốc một trạm ngẫu nhiên trong bộ câu hỏi. Chơi xong trở về bản đồ để chọn trạm mới.</p><input type="hidden" name="preset" value="default"><fieldset><legend>Thời lượng bộ mẫu (phút)</legend><div class="minutes">${["Vật lí", "Hóa học", "Sinh học"].map((s, i) => "<label>" + s + '<input type="number" required min="1" max="120" name="time' + i + '" value="15"></label>').join("")}</div></fieldset><label class="practice"><input type="checkbox" name="practice"> Thử hoạt ảnh với 3 rắn mẫu</label><a href="/bank" class="bank-link">Ngân hàng câu hỏi · Bộ game →</a></details>`
      : `
  <label>Mã phòng<input name="code" required maxlength="6" minlength="6" placeholder="6 ký tự" autocapitalize="characters"></label>
  <label>Tên của em<input name="name" maxlength="20" required placeholder="Nhập biệt danh"></label>
  <fieldset><legend>Chọn rắn của em</legend><div class="skins">${names.map((n, i) => `<label title="${n}"><input type="radio" name="skin" value="${i}" aria-label="${n}" ${i ? "" : "checked"}>${snake(i)}</label>`).join("")}</div></fieldset>`
  }
- <button>${host ? "Tạo phòng" : "Tham gia"} &nbsp; →</button><a class="switch" href="${host ? "/play" : "/host"}">${host ? "Vào với tư cách học sinh" : "Dành cho giáo viên"}</a></form>`;
+ <button>${host ? "Tạo phòng" : "Tham gia"} &nbsp; →</button><a class="switch" href="${host ? "/play" : "/host"}">${host ? "Vào với tư cách học sinh" : "Dành cho giáo viên"}</a><p class="howto-line"><button type="button" data-howto>📖 Xem cách chơi</button></p></form>`;
   const form = document.querySelector("form")!;
   if (!host)
     (form.elements.namedItem("code") as HTMLInputElement).value =
@@ -104,6 +106,7 @@ function connect(token: string) {
   let muted = false;
   const socket = io({ auth: { role, code, token } });
   const roster = setupQuiz(socket, role, tell);
+  if (host) setupStudy(socket, code);
   let me = "",
     base = location.origin,
     addresses: string[] = [],
@@ -274,6 +277,7 @@ function connect(token: string) {
     main.innerHTML = `<section class="info"><small id="station-label">${playing ? "TRẠM KHOA HỌC" : "SẢNH CHỜ"}</small>
  <h2 id="station-title">${playing ? "Sẵn sàng" : "Mã phòng"}</h2><strong>${code}</strong>
  ${playing ? "" : role === "player" ? "<p>Đợi giáo viên bắt đầu nhé!</p>" : '<canvas id="roomQR"></canvas><p id="url"></p>'}
+ ${playing ? "" : '<p class="howto-line"><button type="button" data-howto>📖 Xem cách chơi</button></p>'}
  <div id="self"></div>
  ${role === "player" ? '<button type="button" id="leave-player">Thoát lượt chơi</button>' : ""}
  ${s.practice ? "<small>PHÒNG THỬ HOẠT ẢNH</small>" : ""}
@@ -287,7 +291,7 @@ function connect(token: string) {
  ${
    host
      ? `${playing ? '<details id="room-controls"><summary>Điều khiển phòng</summary>' : '<button id="start">Bốc trạm và bắt đầu</button><p id="hint"></p><details id="room-controls"><summary>Điều khiển phòng</summary>'}
- <button id="close">Đóng phòng</button></details>`
+ ${s.practice ? "" : studyButton()}<button id="close">Đóng phòng</button></details>`
      : ""
  }
  </section><section class="board">${playing ? `${!s.practice ? '<div id="quiz"></div>' : ""}${role === "player" && !s.practice ? '<details id="arena-panel"><summary>🐍 Xem sân rắn của lớp</summary>' : '<div id="arena-panel">'}<div class="arena-top"><div><h2>Sân rắn <span id="count"></span></h2><p id="arena-status">Cả lớp đã sẵn sàng</p></div><div class="arena-actions"><div id="arena-clock" role="timer"></div>${host && !s.practice ? '<div id="station-primary-slot"></div>' : ""}</div></div><canvas id="shared-arena" aria-label="Đấu trường chung của tất cả học sinh"></canvas><div id="list" class="arena-legend"></div>${role === "player" && !s.practice ? "</details>" : "</div>"}` : '<h2>Người chơi <span id="count"></span></h2><div id="list"></div><div id="quiz" class="lobby-map"></div>'}</section>`;

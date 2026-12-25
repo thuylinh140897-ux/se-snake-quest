@@ -27,7 +27,11 @@ const fields: Record<keyof Feedback, string> = {
 };
 function reviewParts(item: unknown) {
   const prompt = (item as { prompt?: Prompt }).prompt;
-  return prompt ? answerFields(prompt, false) : "";
+  return prompt
+    ? (prompt.image
+        ? `<img src="${esc(prompt.image)}" alt="${esc(prompt.alt || "Hình minh họa câu hỏi")}">`
+        : "") + answerFields(prompt, false)
+    : "";
 }
 const action = (op: string, label: string, extra = "", cls = "") =>
   `<button type="button" class="${cls}" data-station="${op}" ${extra}>${label}</button>`;
@@ -89,8 +93,9 @@ export function stationHTML(
       html += `<div class="station-wait"><h3>Sẵn sàng khám phá!</h3><p>Hoàn thành 3 câu bắt buộc, sau đó chọn thử thách hoặc phục hồi. Đáp án sẽ hiện khi kết thúc trạm.</p><p>Chờ cô bắt đầu trạm…</p></div>`;
     if (t.phase === "working") {
       if (card && t.active !== undefined) {
-        const optional = t.mandatoryDone >= t.mandatoryTotal;
-        html += `<section class="student-question"><div class="station-question-meta"><b>${optional ? roles[t.options.find((o) => o.index === t.active)?.role ?? "challenge"] : `Câu bắt buộc ${t.active + 1}/${t.mandatoryTotal}`}</b>${!optional ? '<time id="taskClock">--:--</time>' : ""}</div><h3>${esc(card.text)}</h3>`;
+        const optional = t.mandatoryDone >= t.mandatoryTotal,
+          ownClock = !optional || (t.taskEnd ?? t.end) < t.end;
+        html += `<section class="student-question"><div class="station-question-meta"><b>${optional ? roles[t.options.find((o) => o.index === t.active)?.role ?? "challenge"] : `Câu bắt buộc ${t.active + 1}/${t.mandatoryTotal}`}</b>${ownClock ? '<time id="taskClock">--:--</time>' : ""}</div><h3>${esc(card.text)}</h3>`;
         if (card.image)
           html += `<img src="${esc(card.image)}" alt="${esc(card.alt || "Hình minh họa câu hỏi")}">`;
         if (!q.mine) {
