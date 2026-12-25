@@ -41,20 +41,22 @@ SQLite trong data/quest.sqlite giữ trạng thái phòng, thời điểm bắt 
 
 Trên Host, nhập PIN, đánh dấu **Thử hoạt ảnh với 3 rắn mẫu** rồi chọn **Tạo phòng**. Phòng thử mở thẳng đấu trường trên cùng trang Host. Chọn Mầm, Sao hoặc Sóng, nhập 1–20 đốt rồi bấm **Thêm** hoặc **Bớt**. Giới hạn phòng thử là 100 đốt mỗi rắn. Không cần học sinh đăng nhập. Phòng học thật không nhận lệnh điều chỉnh thử.
 
-Mỗi rắn bắt đầu với 0 điểm và 5 đốt ngoài phần đầu. Mỗi đốt thực tăng hoặc giảm tương ứng 1 điểm trong phòng thử, tối thiểu 1 đốt (−4 điểm). Bảng số cập nhật ngay từ SQLite. Khi thưởng, rắn đuổi theo thức ăn trong khoảng 0,95 giây rồi hiện thêm đốt. Khi bị trừ, đuôi tỏa tia sáng. Các lần thay đổi liên tiếp được diễn lần lượt. Mở lại trang sẽ thấy ngay độ dài chính thức.
+Rắn trong phòng thử bắt đầu với 0 điểm và 5 đốt ngoài phần đầu. Mỗi đốt thực tăng hoặc giảm tương ứng 1 điểm trong phòng thử, tối thiểu 1 đốt (−4 điểm). Bảng số cập nhật ngay từ SQLite. Khi thưởng, rắn đuổi theo thức ăn trong khoảng 0,95 giây rồi hiện thêm đốt. Khi bị trừ, đuôi tỏa tia sáng. Các lần thay đổi liên tiếp được diễn lần lượt. Mở lại trang sẽ thấy ngay độ dài chính thức.
 
-Âm thanh được tạo trực tiếp trong trình duyệt (`client/audio.ts`), không dùng tệp nhạc ngoài: nhạc trang chủ và bản đồ, nhạc trong trạm, nhạc đánh Boss, tiếng tăng đốt, tiếng Boss mất HP, đoạn nhạc thắng/thua và tiếng bấm trên màn hình giáo viên. Nút **Âm thanh** ở góc trên chỉnh riêng nhạc và hiệu ứng. Máy giáo viên bật sẵn; máy học sinh và màn chiếu tắt sẵn. Trình duyệt chỉ phát tiếng sau lần bấm đầu tiên trên trang.
+Danh mục âm thanh nằm ở `client/sounds.ts`: nhạc nền (phòng chờ, câu hỏi, duyệt đáp án, đánh Boss), nhạc hiệu (bắt đầu trạm, Boss xuất hiện, thắng, thua, vinh danh) và hiệu ứng (đúng, sai, tăng/mất đốt, Boss trúng đòn, đếm ngược, hết giờ). Hiện tất cả là bản tạm tổng hợp trong trình duyệt. Muốn thay nhạc, đặt file vào `client/sounds` theo `client/sounds/README.md` rồi build lại. Hoạt ảnh và âm thanh nghe sự kiện của máy chủ trong `client/effects.ts`. Nút **Âm thanh** ở góc trên chỉnh riêng nhạc (mặc định 40%) và hiệu ứng (65%). Máy giáo viên bật sẵn; máy học sinh và màn chiếu tắt sẵn. Trình duyệt chỉ phát tiếng sau lần bấm đầu tiên trên trang.
+
+Giao diện dùng chung nằm ở `client/party.css`: bảng màu, font, nút, bảng và cách hiển thị trên điện thoại. Muốn đổi màu, sửa các biến ở đầu tệp. Font Baloo 2 (tiêu đề, nút) và Nunito (câu hỏi, đáp án) đặt sẵn trong `client/fonts`, giấy phép SIL OFL 1.1.
 
 ## Điều hành ba trạm
 
 1. Tạo phòng thường. Đặt thời lượng Vật lí, Hóa học và Sinh học từ 1 đến 120 phút, mặc định 15 phút mỗi trạm. Chiếu chính trang Host.
 2. Khi có ít nhất một học sinh, bấm **Bắt đầu và chọn trạm**, rồi bấm **Chơi trạm này** ở một trạm chưa chơi. Máy chủ bắt đầu đồng hồ chung và đồng hồ câu riêng của từng học sinh. Tải lại trang không đặt lại các đồng hồ.
-3. Mỗi em làm lần lượt 3 câu chung. Nộp hoặc hết thời gian câu hiện tại mới chuyển sang câu tiếp theo. Sau đó hiện 3 lựa chọn: thử thách 1, thử thách 2 và phục hồi. Các em chọn câu muốn làm hoặc bấm bỏ qua. Không thưởng tốc độ, chưa hiện đúng/sai và chưa cộng đốt trong lúc làm bài.
+3. Mỗi em làm lần lượt 3 câu chung. Nộp hoặc hết thời gian câu hiện tại mới chuyển sang câu tiếp theo. Sau đó hiện 3 lựa chọn: thử thách 1, thử thách 2 và phục hồi. Các em chọn câu muốn làm hoặc bấm bỏ qua. Phục hồi mở sau khi đã làm hoặc bỏ qua hai câu thử thách. Không thưởng tốc độ. Câu chấm tự động báo đúng/sai và cộng đốt ngay khi nộp; câu tự luận cộng sau khi giáo viên duyệt; đáp án chỉ mở khi kết thúc trạm.
 4. Giáo viên quan sát tất cả rắn cùng chạy trong một sân và tiến độ nộp bài. Hết giờ tự khóa hoặc giáo viên chọn **Kết thúc trạm & chữa bài**. Học sinh chỉ xem kết quả của chính mình.
-5. Trong khu vực chữa bài ngay dưới sân, kiểm tra các bài đã được cộng điểm tự động. Bài cần chấm hiện sẵn; tích đúng/sai cập nhật đốt ngay, sửa lại chỉ tính chênh lệch. Có thể hiện/ẩn đáp án trên màn hình học sinh khi giảng. Bấm **Chốt điểm cả trạm** một lần. Nếu còn bài chờ chấm, chưa được chốt điểm hay chuyển Boss.
+5. Trong khu vực chữa bài ngay dưới sân, kiểm tra các bài đã được cộng điểm tự động. Bài cần chấm hiện sẵn; tích đúng/sai cập nhật đốt ngay, sửa lại chỉ tính chênh lệch. Ô **Hiện đáp án cho cả lớp** được bật sẵn khi trạm khóa; bỏ chọn nếu muốn giữ kín lúc chấm. Bấm **Hoàn tất chữa bài** một lần. Nếu còn bài chờ chấm, chưa được chốt điểm hay chuyển Boss.
 6. Học sinh xem lại câu đúng, câu sai, câu bỏ lỡ và số đốt chính thức đang cập nhật. Giáo viên chọn **Bắt đầu Boss** khi sẵn sàng.
 
-Mặc định câu chung đúng +1 đốt, thử thách đúng +2 đốt, phục hồi đúng +1 đốt nếu đã sai hoặc bỏ lỡ ít nhất một câu chung trong trạm đó. Em đúng cả 3 câu chung vẫn được làm phục hồi để ôn tập nhưng không nhận thêm đốt. Sai hoặc bỏ trống không trừ đốt cá nhân theo cấu hình mặc định. Kết quả phục hồi không thay thế kết quả lần đầu.
+Giáo viên chọn 1 hoặc 3 đốt khởi đầu khi tạo phòng. Mặc định câu chung và thử thách đúng +1 đốt. Phục hồi dành cho mọi học sinh, thưởng theo số đốt lúc bắt đầu câu: 0 đốt +3, 1–2 đốt +2, từ 3 đốt +1. Rắn còn 0 đốt được cấp lại 1 đốt khi bắt đầu trạm mới. Phòng tạo trước bản 2.0 giữ nguyên luật cũ. Sai hoặc bỏ trống không trừ đốt cá nhân theo cấu hình mặc định. Kết quả phục hồi không thay thế kết quả lần đầu.
 
 [Bộ 18 câu mẫu](questions.ts) lưu trên máy chủ, sao chép vào SQLite khi tạo phòng. Kí hiệu A và Na phân biệt chữ hoa, chữ thường. Câu chữ có thể khai báo danh sách cách viết được chấp nhận. Bài tính nhận số thập phân dùng dấu phẩy hoặc dấu chấm. Hình minh họa nằm trong public. Chỉnh trong thư viện để tạo bộ game riêng.
 
@@ -72,9 +74,9 @@ Ba trận lần lượt gặp **Lõi Sấm**, **Bọt Độc** và **Mầm Gai**
 | Giây trả lời mỗi câu           | 60               | 5–600                                                                      |
 
 1. Bấm **Bắt đầu Boss · Mở câu 1**. Danh sách học sinh tham gia và HP ban đầu được khóa tại thời điểm này. Boss nằm ngoài đồng hồ trạm. Mỗi câu có đồng hồ riêng, mọi em nộp độc lập.
-2. Hết giờ hoặc giáo viên kết thúc câu, máy chủ khóa nhận bài, công bố đáp án và xử lý đòn đánh nếu các bài đều đã chấm. Câu tự luận hoặc bài đặc biệt còn chờ giáo viên xử lý sẽ giữ trạng thái chờ. Trả lời đúng gây sát thương, không cộng đốt cá nhân. Sai chỉ trừ đốt của chính em đó, phạt lần lượt 1/2/3 đốt theo mặc định và thân không dưới 1 đốt; sai đủ ba câu thì bị hạ gục. Bỏ trống không gây sát thương, không tự bị phạt. Giáo viên có thể chọn **Miễn phạt kỹ thuật** cho bài gặp lỗi thiết bị.
-3. Chơi đủ cả 3 câu, kể cả khi HP đã về 0. Các câu còn lại là đòn kết thúc. HP không âm. Chỉ sau câu thứ 3, nếu thắng, các thành viên còn trong phiên được thưởng thêm 2 đốt đúng một lần.
-4. Sau câu Boss cuối, vinh danh Dũng sĩ có gây sát thương khi thắng và Vua rắn dài nhất, kể cả đồng hạng. Giáo viên có thể chuyển trạm hoặc kết thúc tại đây. Thua vẫn được chuyển trạm. Độ dài, điểm và lịch sử trả lời được giữ nguyên giữa các trạm; rắn bị hạ xuất hiện lại với số đốt còn lại, bộ đếm sai được đặt lại. Danh hiệu chỉ thuộc phiên này, không có hồ sơ lâu dài.
+2. Hết giờ hoặc giáo viên kết thúc câu, máy chủ khóa nhận bài và mở màn hình duyệt cho giáo viên. Câu tự luận cần chấm xong mới xác nhận được. Trả lời đúng gây sát thương, không cộng đốt cá nhân. Sai chỉ trừ đốt của chính em đó, phạt lần lượt 1/2/3 đốt theo mặc định và không dưới 0 đốt; sai đủ ba câu thì bị hạ gục. Bỏ trống không gây sát thương, không tự bị phạt. Giáo viên có thể chọn **Miễn phạt kỹ thuật** cho bài gặp lỗi thiết bị.
+3. Giáo viên phải bấm **Xác nhận kết quả** ở mọi câu Boss, kể cả câu cuối và câu chấm tự động; trước đó chưa có sát thương, đốt hay kết quả thắng thua. HP không âm. Boss hết HP thì công bố chiến thắng ngay và các thành viên còn trong phiên được thưởng thêm 2 đốt đúng một lần; hết 3 câu mà còn HP là thua.
+4. Sau câu Boss cuối, vinh danh Dũng sĩ có gây sát thương khi thắng. Giáo viên có thể chuyển trạm hoặc bấm Kết thúc game. Thua vẫn được chuyển trạm. Độ dài, điểm và lịch sử trả lời được giữ nguyên giữa các trạm; rắn bị hạ xuất hiện lại với số đốt còn lại, bộ đếm sai được đặt lại. Danh hiệu chỉ thuộc phiên này, không có hồ sơ lâu dài.
 
 HP tự động dùng N học sinh lúc bắt đầu Boss và tỉ lệ R của các lượt chung/thử thách đã mở trên những em đó. Không tính phục hồi. R dưới 50% yêu cầu đúng ít nhất 55% của 3N lượt Boss; R từ 50% đến dưới 80% yêu cầu 2/3; R từ 80% yêu cầu 75%. Làm tròn lên số lượt cần đúng rồi nhân sát thương mỗi đáp án đúng (mặc định 10). Vì vậy, lớp trả lời đúng đủ 3 câu luôn hạ được Boss, kể cả khi đổi sát thương.
 
@@ -90,7 +92,7 @@ Nút **Xuất PDF ôn tập** chỉ có ở máy giáo viên: trong Điều khi�
 
 ## Tổng kết và củng cố cuối buổi
 
-Sau Boss của trạm Sinh học, Host chọn Tổng kết. Xếp hạng dựa trên độ dài cuối cùng và giữ đồng hạng. Ba danh hiệu được tính từ độ dài, số câu phục hồi đúng đủ điều kiện và tỷ lệ đúng lần đầu. Đúng lần đầu bao gồm câu chung, thử thách và Boss, kể cả câu bỏ lỡ trong mẫu số. Câu phục hồi và lượt củng cố lưu riêng.
+Giáo viên bấm **Kết thúc game** (góc trên bên phải) để khóa phòng và công bố Vua rắn; game không tự kết thúc sau trạm cuối. Xếp hạng dựa trên độ dài cuối cùng và giữ đồng hạng. Ba danh hiệu được tính từ độ dài, số câu phục hồi đúng đủ điều kiện và tỷ lệ đúng lần đầu. Đúng lần đầu bao gồm câu chung, thử thách và Boss, kể cả câu bỏ lỡ trong mẫu số. Câu phục hồi và lượt củng cố lưu riêng.
 
 Host có bảng kết quả từng trạm, các câu hay sai, kiến thức cần củng cố và lịch sử từng học sinh. Học sinh chỉ xem thống kê chi tiết của chính mình. Display hiển thị bảng hạng, danh hiệu và kết quả Boss, không nhận báo cáo bài làm riêng.
 

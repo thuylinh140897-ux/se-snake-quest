@@ -81,7 +81,15 @@ export type QuestionResult = {
   total: number;
   answers: AnswerResult[];
 };
+export type StationAward = {
+  station: number;
+  title: string;
+  award: string;
+  won: boolean;
+  players: string[];
+};
 export type GameReport = {
+  stationAwards?: StationAward[];
   stationTitles?: string[];
   code: string;
   generatedAt: number;

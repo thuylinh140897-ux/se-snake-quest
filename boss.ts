@@ -78,7 +78,8 @@ export function resolveBoss(
   const b = structuredClone(battle),
     r = b.rules,
     roster = b.roster ?? Object.keys(lengths);
-  const cap = r.maxLoss ?? 2;
+  const cap = r.maxLoss ?? 2,
+    floor = b.floor ?? 1;
   const progressive = !!b.wrongCounts;
   if (progressive && (b.resolvedQuestions ?? 0) >= 3)
     return {
@@ -89,14 +90,15 @@ export function resolveBoss(
     attackers = roster.filter((id) => papers[id]?.correct === true);
   b.hp = Math.max(0, before - attackers.length * r.damage);
   b.lossUsed ??= {};
-  const bonus = last && b.hp === 0 && !b.rewarded ? r.bonus : 0;
-  if (last && b.hp === 0) b.rewarded = true;
+  const won = b.hp === 0 && (last || !!b.early);
+  const bonus = won && !b.rewarded ? r.bonus : 0;
+  if (won) b.rewarded = true;
   const losses: Record<string, number> = {},
     mid: Record<string, number> = {},
     deltas: Record<string, number> = {};
   for (const id of roster) {
     const length = lengths[id];
-    if (!Number.isInteger(length) || length < 1)
+    if (!Number.isInteger(length) || length < floor)
       throw Error("Độ dài rắn không hợp lệ.");
     const used = b.lossUsed[id] ?? 0,
       p = papers[id];
@@ -110,7 +112,7 @@ export function resolveBoss(
         ? Math.min(
             progressive ? r.loss * b.wrongCounts![id] : r.loss,
             progressive ? Infinity : Math.max(0, cap - used),
-            Math.max(0, length - 1),
+            Math.max(0, length - floor),
           )
         : 0;
     b.lossUsed[id] = used + lost;

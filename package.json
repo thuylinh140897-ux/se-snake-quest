@@ -5,7 +5,7 @@
   "scripts": {
     "build": "tsc --noEmit && vite build",
     "start": "node --env-file-if-exists=.env --env-file-if-exists=data/question-bank.env --env-file-if-exists=data/question-bank-khtn7.env server.ts",
-    "test": "node tests/structured-answers.mjs && node tests/configured-game.mjs && node tests/khtn7.mjs && node tests/import-khtn9.mjs && node tests/boss.mjs && node tests/self-flow.mjs && node tests/map-flow.mjs && node tests/station-awards.mjs && node tests/leave.mjs && node tests/live-grading.mjs && node tests/stations.mjs && node tests/report.mjs && node tests/review.mjs && node tests/config.mjs && node tests/library.mjs && node tests/multiplayer.mjs && node tests/system.mjs && node tests/simple-ui.mjs && node tests/answer-fields.mjs && node tests/map-ui.mjs && node tests/boss-loss-sound.mjs && node tests/study-pdf.mjs"
+    "test": "node tests/structured-answers.mjs && node tests/configured-game.mjs && node tests/khtn7.mjs && node tests/import-khtn9.mjs && node tests/boss.mjs && node tests/self-flow.mjs && node tests/map-flow.mjs && node tests/station-awards.mjs && node tests/arena-rules.mjs && node tests/review-flow.mjs && node tests/leave.mjs && node tests/live-grading.mjs && node tests/stations.mjs && node tests/report.mjs && node tests/review.mjs && node tests/config.mjs && node tests/library.mjs && node tests/multiplayer.mjs && node tests/system.mjs && node tests/simple-ui.mjs && node tests/answer-fields.mjs && node tests/map-ui.mjs && node tests/boss-loss-sound.mjs && node tests/sound-effects.mjs && node tests/study-pdf.mjs"
   },
   "dependencies": {
     "@types/papaparse": "^5.5.3",

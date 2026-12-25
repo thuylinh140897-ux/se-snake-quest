@@ -1,6 +1,12 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { Action, Quiz } from "./quiz.ts";
-import type { QuizView, Submission, Feedback } from "./shared.ts";
+import {
+  recoveryReward,
+  type GameEvent,
+  type QuizView,
+  type Submission,
+  type Feedback,
+} from "./shared.ts";
 import type { Card } from "./questions.ts";
 import { validAnswer } from "./answers.ts";
 
@@ -14,6 +20,10 @@ export type SelfSession = {
   taskEnd?: number;
   /** Hạn của câu tự chọn có đồng hồ riêng; giữ nguyên khi em đổi câu rồi quay lại. */
   deadlines?: Record<number, number>;
+  /** Câu chung đã qua trước khi em vào phòng. */
+  late?: number[];
+  /** Số đốt lúc em chọn tham gia câu phục hồi, dùng để tính thưởng. */
+  base?: Record<number, number>;
 };
 export type StationRun = {
   phase: "ready" | "working" | "review" | "scored";
@@ -30,7 +40,11 @@ export const newRun = (): StationRun => ({
   end: 0,
   sessions: {},
 });
-const fields: (keyof Feedback)[] = ["answer", "explanation", "focus"];
+/** Sự kiện kèm người nhận: `only` chỉ gửi một em, `except` gửi mọi người trừ em đó. */
+export type Outgoing = { event: GameEvent; only?: string; except?: string };
+/** Màn hình duyệt chỉ hiện đáp án; lời giải vẫn được giữ trong ngân hàng câu hỏi. */
+const fields: (keyof Feedback)[] = ["answer"];
+const visible = (q: Quiz) => q.shown.filter((f) => fields.includes(f));
 const size = (q: Quiz, s = q.station) =>
   q.bank[s].findIndex((c) => c.role === "boss");
 const commons = (q: Quiz) =>
@@ -50,6 +64,18 @@ export function offset(q: Quiz, s: number, i: number) {
   );
 }
 const paper = (q: Quiz, i: number) => q.answers[offset(q, q.station, i)];
+/**
+ * Số đốt vừa đổi trong lúc cả trạm còn làm bài. Chỉ chính em đó được thấy;
+ * các màn hình khác nhận sau khi trạm khóa để không lộ kết quả.
+ */
+export function privateGains(q: Quiz): Record<string, number> {
+  const gains: Record<string, number> = {};
+  if (q.rules === 2 && q.stationRuns?.[q.station].phase === "working")
+    for (let i = 0; i < size(q); i++)
+      for (const [pid, p] of Object.entries(paper(q, i)))
+        if (p.points) gains[pid] = (gains[pid] ?? 0) + p.points;
+  return gains;
+}
 const scoringSignature = (p: Submission, eligible: boolean) =>
   JSON.stringify([p.correct, !!p.exempt, eligible]);
 const canRecover = (q: Quiz, pid: string) =>
@@ -58,10 +84,28 @@ const canRecover = (q: Quiz, pid: string) =>
     return !p || p.correct === false;
   });
 
+const isRecoveryLocked = (q: Quiz, s: SelfSession | undefined, i: number) =>
+  q.rules === 2 &&
+  q.bank[q.station][i].role === "recovery" &&
+  q.bank[q.station].some(
+    (c, j) => c.role === "challenge" && !s?.finished.includes(j),
+  );
+/** Rắn hết đốt được cấp lại 1 đốt, chỉ gọi trong giao dịch bắt đầu trạm. */
+export const refill = (db: DatabaseSync, code: string) =>
+  db.prepare("UPDATE players SET length=1 WHERE code=? AND length<1").run(code);
+
 /** Apply newly assessed work inside the caller's transaction; never restore paid awards after a session exit. */
-export function reconcileStation(db: DatabaseSync, code: string, q: Quiz) {
-  const run = q.stationRuns?.[q.station];
-  if (!run || !["review", "scored"].includes(run.phase)) return;
+export function reconcileStation(
+  db: DatabaseSync,
+  code: string,
+  q: Quiz,
+  only?: string,
+  events: Outgoing[] = [],
+) {
+  const run = q.stationRuns?.[q.station],
+    v2 = q.rules === 2,
+    floor = v2 ? 0 : 1;
+  if (!run || run.phase === "ready" || (run.phase === "working" && !v2)) return;
   const ledger = (run.scoreLedger ??= {});
   const update = db.prepare(
     "UPDATE players SET score=score+?,length=? WHERE code=? AND id=?",
@@ -72,9 +116,10 @@ export function reconcileStation(db: DatabaseSync, code: string, q: Quiz) {
     if (row.active === 0) continue;
     const pid = String(row.id),
       before = Number(row.length);
+    if (only !== undefined && pid !== only) continue;
     let length = before;
     const state = (ledger[pid] ??= {});
-    const recoveryEligible = canRecover(q, pid);
+    const recoveryEligible = v2 || canRecover(q, pid);
     for (let i = 0; i < size(q); i++) {
       const p = paper(q, i)[pid],
         c = q.bank[q.station][i];
@@ -83,20 +128,55 @@ export function reconcileStation(db: DatabaseSync, code: string, q: Quiz) {
       const signature = scoringSignature(p, eligible);
       if (state[i] === signature) continue;
       const [gain, loss] =
-        q.config.points[c.role as "common" | "challenge" | "recovery"];
+        v2 && c.role === "recovery"
+          ? [recoveryReward(run.sessions[pid]?.base?.[i] ?? 3), 0]
+          : q.config.points[c.role as "common" | "challenge" | "recovery"];
       const desired =
         p.exempt || !eligible || p.correct === null
           ? 0
           : p.correct
             ? gain
             : -loss;
-      const delta = Math.max(1 - length, desired - p.points);
+      const delta = Math.max(floor - length, desired - p.points);
       p.points += delta;
+      if (p.correct !== null && !p.exempt) {
+        const base = {
+            station: q.station,
+            index: i,
+            playerId: pid,
+          },
+          id = [q.station, i, pid, p.assessments?.length ?? 0].join("-"),
+          push = (event: GameEvent) =>
+            events.push({
+              event,
+              ...(run.phase === "working" ? { only: pid } : {}),
+            });
+        push({
+          ...base,
+          id: id + "-answer",
+          type: "answer",
+          role: c.role,
+          correct: p.correct,
+        });
+        const change = { before: length, after: length + delta };
+        if (delta)
+          push({
+            ...base,
+            ...change,
+            id: id + "-segments",
+            type: "segments",
+            delta,
+            reason: c.role as "common" | "challenge" | "recovery",
+          });
+        if (delta > 0 && c.role === "recovery")
+          push({ ...base, ...change, id: id + "-recovery", type: "recovery" });
+      }
       length += delta;
       state[i] = signature;
     }
     if (length !== before) update.run(length - before, length, code, pid);
   }
+  if (run.phase === "working") return;
   const lengths = Object.fromEntries(
     db
       .prepare("SELECT id,length FROM players WHERE code=?")
@@ -155,6 +235,34 @@ function next(q: Quiz, run: StationRun, s: SelfSession, at: number) {
   const i = commons(q).find((i) => !s.finished.includes(i));
   if (i !== undefined && at < run.end) activate(q, run, s, i, at);
 }
+const blank = (): SelfSession => ({
+  opened: [],
+  finished: [],
+  skipped: [],
+  timedOut: [],
+});
+/**
+ * Học sinh vào muộn làm từ câu chung tiếp theo. Theo đồng hồ của trạm, câu đang mở
+ * và các câu trước đó coi như đã qua. Hết phần làm bài thì chờ trạm sau.
+ */
+export function joinStation(q: Quiz, id: string, at = Date.now()) {
+  const run = q.stationRuns?.[q.station];
+  if (run?.phase !== "working" || run.sessions[id] || at >= run.end)
+    return false;
+  const s = blank(),
+    late: number[] = [];
+  let opens = run.started;
+  for (const i of commons(q)) {
+    if (opens <= at) late.push(i);
+    opens += q.bank[q.station][i].seconds * 1000;
+  }
+  if (late.length >= size(q)) return false;
+  s.finished.push(...late);
+  s.late = late;
+  run.sessions[id] = s;
+  next(q, run, s, at);
+  return true;
+}
 export function startStation(q: Quiz, ids: string[], at = Date.now()) {
   const run = q.stationRuns?.[q.station];
   if (!run || run.phase !== "ready")
@@ -167,17 +275,12 @@ export function startStation(q: Quiz, ids: string[], at = Date.now()) {
   q.step = "open";
   q.shown = [];
   for (const id of ids) {
-    const session: SelfSession = {
-      opened: [],
-      finished: [],
-      skipped: [],
-      timedOut: [],
-    };
+    const session = blank();
     run.sessions[id] = session;
     next(q, run, session, at);
   }
 }
-function close(q: Quiz, run: StationRun) {
+export function close(q: Quiz, run: StationRun) {
   run.phase = "review";
   run.revealed = true;
   q.step = "locked";
@@ -211,7 +314,42 @@ export function stationTick(q: Quiz, now = Date.now()) {
   }
   return changed;
 }
-export function stationView(q: Quiz, role: string, id: string): QuizView {
+/** Khi trạm khóa, phần đốt đã giữ kín được hiện cho các màn hình còn lại. */
+export function revealGains(
+  db: DatabaseSync,
+  code: string,
+  q: Quiz,
+  gains: Record<string, number>,
+): Outgoing[] {
+  return Object.entries(gains).flatMap(([pid, delta]) => {
+    const row = db
+      .prepare("SELECT * FROM players WHERE code=? AND id=?")
+      .get(code, pid);
+    if (!delta || !row || row.active === 0) return [];
+    const after = Number(row.length);
+    return [
+      {
+        except: pid,
+        event: {
+          id: [q.station, "reveal", pid].join("-"),
+          station: q.station,
+          type: "segments" as const,
+          playerId: pid,
+          before: after - delta,
+          after,
+          delta,
+          reason: "reveal" as const,
+        },
+      },
+    ];
+  });
+}
+export function stationView(
+  q: Quiz,
+  role: string,
+  id: string,
+  segments?: number,
+): QuizView {
   const run = q.stationRuns![q.station],
     s = run.sessions[id],
     host = role === "host",
@@ -240,7 +378,7 @@ export function stationView(q: Quiz, role: string, id: string): QuizView {
     end: run.phase === "working" ? run.end : 0,
     duration: q.minutes[q.station] * 60000,
     expired: q.expired,
-    shown: q.shown,
+    shown: visible(q),
     personal: n,
     total: q.bank[q.station].length,
     recovery: false,
@@ -249,6 +387,28 @@ export function stationView(q: Quiz, role: string, id: string): QuizView {
     pending: 0,
   };
   if (role === "player") {
+    t.late = s?.late;
+    t.segments = segments;
+    const sent = q.bank[q.station]
+      .slice(0, n)
+      .flatMap((c, i) => {
+        const p = paper(q, i)[id];
+        return p && !p.skipped ? [{ i, role: c.role, p }] : [];
+      })
+      .sort((a, b) => (b.p.submittedAt ?? 0) - (a.p.submittedAt ?? 0))[0];
+    if (q.rules === 2 && sent)
+      t.last = {
+        index: sent.i,
+        role: sent.role,
+        correct: sent.p.correct,
+        points: sent.p.points,
+      };
+    const reward = (c: Card & { role: string }, i: number) => {
+      if (q.rules !== 2) return undefined;
+      if (c.role === "challenge") return q.config.points.challenge[0];
+      const base = s?.base?.[i] ?? segments;
+      return base === undefined ? undefined : recoveryReward(base);
+    };
     t.options = q.bank[q.station].slice(0, n).flatMap((c, i) =>
       c.role === "common"
         ? []
@@ -258,6 +418,7 @@ export function stationView(q: Quiz, role: string, id: string): QuizView {
               key: offset(q, q.station, i),
               role: c.role as "challenge" | "recovery",
               text: c.text,
+              reward: reward(c, i),
               status: paper(q, i)[id]
                 ? "submitted"
                 : s?.skipped.includes(i)
@@ -266,7 +427,9 @@ export function stationView(q: Quiz, role: string, id: string): QuizView {
                       run.phase === "scored" ||
                       s?.timedOut.includes(i)
                     ? "expired"
-                    : "available",
+                    : isRecoveryLocked(q, s, i)
+                      ? "locked"
+                      : "available",
             },
           ],
     );
@@ -302,7 +465,7 @@ export function stationView(q: Quiz, role: string, id: string): QuizView {
           (s?.skipped.includes(i)
             ? { value: "", correct: false, points: 0, skipped: true }
             : undefined),
-        ...Object.fromEntries(q.shown.map((k) => [k, c[k]])),
+        ...Object.fromEntries(visible(q).map((k) => [k, c[k]])),
       }));
   } else {
     t.roster = Object.entries(run.sessions)
@@ -330,8 +493,20 @@ export function stationView(q: Quiz, role: string, id: string): QuizView {
         key: offset(q, q.station, i),
         role: c.role,
         text: c.text,
-        ...Object.fromEntries(q.shown.map((k) => [k, c[k]])),
-        answers: host ? paper(q, i) : {},
+        ...Object.fromEntries(visible(q).map((k) => [k, c[k]])),
+        answers: host
+          ? {
+              ...Object.fromEntries(
+                Object.entries(run.sessions)
+                  .filter(([, session]) => session.skipped.includes(i))
+                  .map(([pid]) => [
+                    pid,
+                    { value: "", correct: false, points: 0, skipped: true },
+                  ]),
+              ),
+              ...paper(q, i),
+            }
+          : {},
       }));
     if (host)
       v.pending = q.bank[q.station]
@@ -355,13 +530,23 @@ export function stationActions(
   read: (code: string) => Quiz | undefined,
   save: (code: string, q: Quiz) => void,
   mark: (c: Card, v: string) => boolean | null,
+  emit: (code: string, events: Outgoing[]) => void,
 ) {
-  function persist(code: string, q: Quiz, settle = false) {
+  function persist(
+    code: string,
+    q: Quiz,
+    settle = false,
+    only?: string,
+    gains: Record<string, number> = {},
+  ) {
+    const events: Outgoing[] = [];
     db.exec("BEGIN IMMEDIATE");
     try {
-      if (settle) reconcileStation(db, code, q);
+      if (settle) reconcileStation(db, code, q, only, events);
+      events.push(...revealGains(db, code, q, gains));
       save(code, q);
       db.exec("COMMIT");
+      emit(code, events);
     } catch (e) {
       try {
         db.exec("ROLLBACK");
@@ -380,7 +565,11 @@ export function stationActions(
       q.step === "done"
     )
       return "Trạm không còn nhận thao tác này.";
-    if (stationTick(q)) persist(code, q, run.phase === "review");
+    const gains = privateGains(q);
+    if (stationTick(q)) {
+      const closed = run.phase === "review";
+      persist(code, q, closed, undefined, closed ? gains : {});
+    }
     if (role === "player") {
       const s = run.sessions[id],
         i = a.target;
@@ -401,6 +590,8 @@ export function stationActions(
           s.finished.includes(i!)
         )
           return "Nhiệm vụ không khả dụng.";
+        if (isRecoveryLocked(q, s, i!))
+          return "Hãy làm hoặc bỏ qua các câu thử thách trước.";
         if (a.op === "station:skip") {
           s.skipped.push(i!);
           s.finished.push(i!);
@@ -408,7 +599,15 @@ export function stationActions(
             delete s.active;
             delete s.taskEnd;
           }
-        } else activate(q, run, s, i!, Date.now());
+        } else {
+          if (q.rules === 2 && c.role === "recovery")
+            (s.base ??= {})[i!] ??= Number(
+              db
+                .prepare("SELECT length FROM players WHERE code=? AND id=?")
+                .get(code, id)?.length,
+            );
+          activate(q, run, s, i!, Date.now());
+        }
       } else if (a.op === "station:submit") {
         if (s.active !== i || Date.now() >= s.taskEnd! || p[id])
           return "Câu đã khóa hoặc đã nhận bài.";
@@ -423,6 +622,10 @@ export function stationActions(
         };
         s.finished.push(i!);
         next(q, run, s, Date.now());
+        if (q.rules === 2) {
+          persist(code, q, true, id);
+          return "";
+        }
       } else return "Không có quyền.";
       save(code, q);
       return "";
@@ -432,6 +635,7 @@ export function stationActions(
     seedPaidLedger(q, run);
     let settle = false;
     if (a.op === "station:start" && run.phase === "ready") {
+      refill(db, code);
       startStation(
         q,
         db
@@ -493,7 +697,7 @@ export function stationActions(
       q.shown = [];
     } else return "Lệnh không hợp lệ.";
     q.revision++;
-    persist(code, q, settle);
+    persist(code, q, settle, undefined, a.op === "station:close" ? gains : {});
     return "";
   };
 }

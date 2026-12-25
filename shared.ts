@@ -26,6 +26,52 @@ export type State = {
   now: number;
 };
 export const stations = ["Vật lí", "Hóa học", "Sinh học"];
+/** Đốt khởi đầu giáo viên được chọn; học sinh vào muộn luôn nhận `lateSegments`. */
+export const startSegments = [1, 3];
+export const lateSegments = 3;
+/** Thưởng câu phục hồi theo số đốt lúc bắt đầu câu: càng ít đốt, thưởng càng lớn. */
+export const recoveryReward = (segments: number) =>
+  segments <= 0 ? 3 : segments <= 2 ? 2 : 1;
+/**
+ * Sự kiện cho hiệu ứng. Chỉ phát một lần, ngay khi kết quả thật sự được áp dụng;
+ * không lưu và không phát lại khi tải trang hay kết nối lại. `id` là duy nhất trong phòng.
+ */
+export type GameEvent = { id: string; station: number; index?: number } & (
+  | { type: "answer"; playerId: string; role: string; correct: boolean }
+  | {
+      type: "segments";
+      playerId: string;
+      before: number;
+      after: number;
+      delta: number;
+      /** `reveal`: phần đốt được giữ kín trong lúc làm bài nay hiện cho cả lớp. */
+      reason:
+        | "common"
+        | "challenge"
+        | "recovery"
+        | "boss"
+        | "boss-bonus"
+        | "adjust"
+        | "reveal";
+    }
+  | { type: "recovery"; playerId: string; before: number; after: number }
+  | {
+      type: "boss:damage";
+      before: number;
+      after: number;
+      amount: number;
+      attackers: string[];
+    }
+  | { type: "boss:defeated" }
+  | { type: "battle:end"; won: boolean; warriors: string[] }
+  | { type: "game:end"; kings: string[] }
+);
+/** Trận đấu dừng ở câu cuối, hoặc ngay khi Boss hết HP nếu trận có `early`. */
+export const battleOver = (
+  battle: Battle | undefined,
+  index: number,
+  total: number,
+) => index === total - 1 || (!!battle?.early && battle.hp === 0);
 export type Prompt = {
   parts?: string[];
   text: string;
@@ -56,6 +102,8 @@ export type Submission = {
   points: number;
 };
 export type QuizView = {
+  /** Học sinh vào sau khi trạm đã qua phần làm bài, chờ trạm tiếp theo. */
+  waiting?: boolean;
   mapMode?: boolean;
   stationSubject?: number;
   map?: {
@@ -117,7 +165,8 @@ export type StationCeremony = {
     rank: number;
     damage: number;
     warrior: boolean;
-    king: boolean;
+    /** Chỉ có ở phòng tạo trước bản 2.0. */
+    king?: boolean;
   }[];
 };
 /** Questions of one room, sent only to its teacher for the revision PDF. */
@@ -158,6 +207,10 @@ export const bounds: Record<
   seconds: [5, 600],
 };
 export type Battle = {
+  /** Số đốt tối thiểu còn lại sau khi bị trừ (phòng cũ là 1). */
+  floor?: number;
+  /** Thắng ngay khi Boss hết HP, không cần chơi đủ số câu. */
+  early?: boolean;
   wrongCounts?: Record<string, number>;
   defeated?: string[];
   resolvedQuestions?: number;
@@ -190,12 +243,25 @@ export type StationTask = {
   activeKey?: number;
   mandatoryDone: number;
   mandatoryTotal: number;
+  /** Câu chung đã qua trước khi học sinh vào phòng. */
+  late?: number[];
+  /** Số đốt hiện tại của học sinh, để hiện mức thưởng phục hồi. */
+  segments?: number;
+  /** Bài vừa nộp: `points` là số đốt đã thực cộng hoặc trừ. */
+  last?: {
+    index: number;
+    role: string;
+    correct: boolean | null;
+    points: number;
+  };
   options: {
     index: number;
     key: number;
     role: "challenge" | "recovery";
     text: string;
-    status: "available" | "submitted" | "skipped" | "expired";
+    /** Số đốt nhận được nếu trả lời đúng. */
+    reward?: number;
+    status: "available" | "locked" | "submitted" | "skipped" | "expired";
   }[];
   items?: {
     prompt?: Prompt;

@@ -7,21 +7,30 @@ import { networkInterfaces } from "node:os";
 import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { Server } from "socket.io";
-import { colors, type State, type Player } from "./shared.ts";
+import {
+  colors,
+  lateSegments,
+  startSegments,
+  type State,
+  type Player,
+} from "./shared.ts";
 import { quizzes, studyStations, view } from "./quiz.ts";
-import { validate, type Game } from "./bank.ts";
+import { officialPoints, validate, type Game } from "./bank.ts";
 import { sample } from "./library.ts";
 import { buildReport } from "./report.ts";
 import { configuredGame } from "./configured-game.ts";
+import { privateGains } from "./station-flow.ts";
 import type { Action } from "./quiz.ts";
-const importedGame = configuredGame();
-const grade7Game = configuredGame(process.env.SE_GAME_K7_B64GZ ?? "");
 const roomFlow =
   process.env.SE_LEGACY_FLOW === "1"
     ? "legacy"
     : process.env.SE_LINEAR_FLOW === "1"
       ? "self"
       : "map";
+const official = (game: Game | undefined) =>
+  game && roomFlow !== "legacy" ? officialPoints(game) : game;
+const importedGame = official(configuredGame());
+const grade7Game = official(configuredGame(process.env.SE_GAME_K7_B64GZ ?? ""));
 
 const port = Number(process.env.PORT || 3210);
 if (!Number.isInteger(port) || port < 1 || port > 65535)
@@ -164,10 +173,21 @@ function snapshot(code: string): State | undefined {
 function sendQuiz(code: string) {
   const q = quiz.read(code);
   if (!q) return;
+  const lengths = new Map(
+    db
+      .prepare("SELECT id,length FROM players WHERE code=?")
+      .all(code)
+      .map((p) => [String(p.id), Number(p.length)]),
+  );
   for (const sid of io.sockets.adapter.rooms.get(code) ?? []) {
     const peer = io.sockets.sockets.get(sid);
     if (peer) {
-      const v = view(q, peer.data.role, peer.data.id);
+      const v = view(
+        q,
+        peer.data.role,
+        peer.data.id,
+        lengths.get(peer.data.id),
+      );
       if (v.map) v.map.playing = room(code)?.phase === "playing";
       if (v.stationTask?.roster) {
         const names = new Map(
@@ -218,15 +238,50 @@ function emitNewImpact(code: string, before: string) {
   )
     io.to(code).emit("battle:loss", impact.mid);
 }
+/** Trong lúc trạm còn làm bài, mỗi em chỉ thấy số đốt vừa nhận của chính mình. */
+function sendState(code: string, state: State) {
+  const q = quiz.read(code),
+    gains = q ? privateGains(q) : {};
+  if (!Object.keys(gains).length) return void io.to(code).emit("state", state);
+  for (const sid of io.sockets.adapter.rooms.get(code) ?? []) {
+    const peer = io.sockets.sockets.get(sid);
+    peer?.emit("state", {
+      ...state,
+      players: state.players.map((p) =>
+        p.id === peer.data.id || !gains[p.id]
+          ? p
+          : {
+              ...p,
+              length: p.length - gains[p.id],
+              score: p.score - gains[p.id],
+            },
+      ),
+    });
+  }
+}
+/** Gửi các sự kiện hiệu ứng vừa áp dụng cho đúng người nhận. */
+function sendEvents(code: string) {
+  for (const { event, only, except } of quiz.drain(code))
+    for (const sid of io.sockets.adapter.rooms.get(code) ?? []) {
+      const peer = io.sockets.sockets.get(sid);
+      if (
+        peer &&
+        (only === undefined || peer.data.id === only) &&
+        (except === undefined || peer.data.id !== except)
+      )
+        peer.emit("game:event", event);
+    }
+}
 function publish(code: string) {
   const before = impactSignature(code);
   quiz.expire(code);
   emitNewImpact(code, before);
   const state = snapshot(code);
-  if (state) io.to(code).emit("state", state);
+  if (state) sendState(code, state);
   if (state && state.phase !== "closed" && !state.practice) {
     sendQuiz(code);
   }
+  sendEvents(code);
 }
 app.use("/api/library", express.json({ limit: "12mb" }));
 app.use(express.json({ limit: "4kb" }));
@@ -259,7 +314,9 @@ app.post(
           .all(),
       });
     if (op === "sample")
-      return void res.json({ game: sample(req.body.legacy !== false) });
+      return void res.json({
+        game: official(sample(req.body.legacy !== false)),
+      });
     const existing = id ? loadGame(id) : undefined;
     if (id && !existing)
       return void res.status(404).json({ error: "Không tìm thấy bộ game." });
@@ -311,10 +368,25 @@ app.post(
       return void res
         .status(400)
         .json({ error: "Máy chủ chưa được nạp bộ câu hỏi KHTN 7." });
-    const game =
+    const chosen =
       saved?.game ??
       (grade7 ? grade7Game : importedGame) ??
-      sample(req.body.legacy !== false);
+      official(sample(req.body.legacy !== false))!;
+    const { initial } = req.body;
+    if (initial !== undefined && !startSegments.includes(initial))
+      return void res
+        .status(400)
+        .json({ error: "Số đốt khởi đầu là 1 hoặc 3." });
+    // Bộ game giáo viên tự lưu giữ số đốt ban đầu đã đặt trong bộ đó.
+    const game = {
+      ...chosen,
+      config: {
+        ...chosen.config,
+        initial:
+          initial ??
+          (saved || roomFlow === "legacy" ? chosen.config.initial : 3),
+      },
+    };
     const error = validate(game, true);
     if (error) return void res.status(400).json({ error });
     if (
@@ -370,7 +442,14 @@ app.post(
 app.post("/api/join", (req, res) => {
   const { code, name, skin } = req.body || {};
   const r = typeof code === "string" && room(code);
-  if (!r || r.phase !== "lobby")
+  if (r) quiz.expire(code);
+  const current = r ? quiz.read(code) : undefined;
+  if (current?.step === "done")
+    return void res
+      .status(400)
+      .json({ error: "Game đã kết thúc nên không nhận thêm học sinh." });
+  const late = r && r.phase === "playing" && !!current?.stationRuns;
+  if (!r || (r.phase !== "lobby" && !late))
     return void res
       .status(400)
       .json({ error: "Mã phòng không đúng hoặc phòng đã khóa." });
@@ -386,24 +465,26 @@ app.post("/api/join", (req, res) => {
     return void res
       .status(400)
       .json({ error: "Chọn màu và nhập tên từ 1 đến 20 ký tự chữ hoặc số." });
-  const token = secret();
+  const token = secret(),
+    id = secret().slice(0, 16);
   const result = db
     .prepare(
       "INSERT OR IGNORE INTO players(id,code,name,normalized,skin,token,length) VALUES (?,?,?,?,?,?,?)",
     )
     .run(
-      secret().slice(0, 16),
+      id,
       code,
       label,
       label.toLocaleLowerCase("vi"),
       skin,
       digest(token),
-      quiz.read(code)?.config.initial ?? 5,
+      late ? lateSegments : (current?.config.initial ?? 5),
     );
   if (!result.changes)
     return void res
       .status(409)
       .json({ error: "Tên này đã được dùng. Hãy thêm số hoặc chọn tên khác." });
+  if (late) quiz.admit(code, id);
   res.json({ code, token });
   publish(code);
 });
@@ -501,6 +582,8 @@ io.on("connection", (socket) => {
           "technical",
           "advance",
           "finish-stations",
+          "game:end",
+          "station:submit",
           "station:score",
           "station:close",
           "station:grade",

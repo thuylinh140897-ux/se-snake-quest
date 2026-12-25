@@ -1,5 +1,6 @@
 import type { Config, Item } from "./bank.ts";
-import type { Battle, Submission } from "./shared.ts";
+import type { Battle, StationCeremony, Submission } from "./shared.ts";
+import type { StationRun } from "./station-flow.ts";
 import type {
   GameReport,
   Metrics,
@@ -9,7 +10,11 @@ import type {
 } from "./report-types.ts";
 
 export type ReportSource = {
-  route?: { id: string; title: string; subject: number }[];
+  rules?: 2;
+  leftPlayers?: string[];
+  stationRuns?: StationRun[];
+  ceremonies?: Record<string, StationCeremony>;
+  route?: { id: string; title: string; subject: number; award?: string }[];
   completedStations?: number[];
   bank: Item[][];
   answers: Record<string, Submission>[];
@@ -79,11 +84,36 @@ export function buildReport(
   teacher: boolean,
   id: string,
 ): GameReport {
+  const complete = (station: number) =>
+    !q.completedStations || q.completedStations.includes(station);
+  // Trạm đang dở khi giáo viên kết thúc game vẫn có trong báo cáo.
+  const played = (station: number) =>
+    complete(station) ||
+    (!!q.stationRuns && q.stationRuns[station].phase !== "ready");
   const all = entries(q).filter(
-    (e) => !q.completedStations || q.completedStations.includes(e.station),
+    (e) =>
+      played(e.station) &&
+      // Câu Boss chưa xác nhận hoặc chưa mở (Boss hết HP sớm) không tính là bỏ lỡ.
+      (e.item.role !== "boss" ||
+        (complete(e.station) && q.rules !== 2) ||
+        !!q.rounds?.[String(e.ordinal)]?.publishedAt),
   );
   const paper = (e: Entry, pid: string) => q.answers[e.ordinal]?.[pid];
+  /** Câu mở trước khi học sinh vào phòng, hoặc chưa tới lượt, không tính là bỏ lỡ. */
+  const offered = (e: Entry, pid: string) => {
+    if (!q.stationRuns) return true;
+    const s = q.stationRuns[e.station].sessions[pid];
+    if (!s || s.late?.includes(e.index)) return false;
+    return (
+      complete(e.station) ||
+      e.item.role === "boss" ||
+      s.opened.includes(e.index) ||
+      !!paper(e, pid)
+    );
+  };
+  const present = people.filter((p) => !q.leftPlayers?.includes(p.id));
   const eligible = (station: number, pid: string) =>
+    q.rules === 2 ||
     all.some(
       (e) =>
         e.station === station &&
@@ -97,7 +127,7 @@ export function buildReport(
       station,
       hp: b?.hp ?? rules.hp,
       maxHp: rules.hp,
-      won: !!b && b.hp === 0,
+      won: !!b && b.hp === 0 && complete(station),
       damage: all
         .filter((e) => e.station === station && e.item.role === "boss")
         .reduce(
@@ -109,6 +139,7 @@ export function buildReport(
         ),
     };
   });
+  const gone = (id: string) => !!q.leftPlayers?.includes(id);
   const full = people
     .map((p) => {
       const stations = q.bank
@@ -120,6 +151,7 @@ export function buildReport(
             bossWon: bosses[station].won,
           };
           for (const e of all.filter((e) => e.station === station)) {
+            if (!offered(e, p.id)) continue;
             const a = paper(e, p.id),
               right = a?.correct === true;
             if (e.item.role !== "recovery" && !a?.exempt) {
@@ -175,29 +207,33 @@ export function buildReport(
           }
           return m;
         })
-        .filter(
-          (s) =>
-            !q.completedStations || q.completedStations.includes(s.station),
-        );
+        .filter((s) => played(s.station));
       const metrics = empty();
       for (const key of Object.keys(metrics) as (keyof Metrics)[])
         metrics[key] = stations.reduce((n, s) => n + s[key], 0);
       return {
         ...p,
-        rank: 1 + people.filter((other) => other.length > p.length).length,
+        rank: present.includes(p)
+          ? 1 + present.filter((other) => other.length > p.length).length
+          : present.length + 1,
         metrics,
         stations,
       };
     })
     .sort(
       (a, b) =>
+        Number(gone(a.id)) - Number(gone(b.id)) ||
         b.length - a.length ||
         a.name.localeCompare(b.name, "vi") ||
         a.id.localeCompare(b.id),
     );
-  const maxLength = Math.max(0, ...full.map((p) => p.length));
-  const maxRecovery = Math.max(0, ...full.map((p) => p.metrics.recoveryEarned));
-  const candidates = full.filter(
+  const active = full.filter((p) => !gone(p.id));
+  const maxLength = Math.max(0, ...active.map((p) => p.length));
+  const maxRecovery = Math.max(
+    0,
+    ...active.map((p) => p.metrics.recoveryEarned),
+  );
+  const candidates = active.filter(
     (p) => p.metrics.firstTotal > 0 && p.metrics.firstCorrect > 0,
   );
   const best = candidates.reduce<(typeof candidates)[number] | undefined>(
@@ -220,8 +256,18 @@ export function buildReport(
     generatedAt: Date.now(),
     initial: q.config.initial,
     bosses: bosses.filter(
-      (b) => !q.completedStations || q.completedStations.includes(b.station),
+      (b) =>
+        complete(b.station) || (played(b.station) && !!q.battles[b.station]),
     ),
+    stationAwards: Object.entries(q.ceremonies ?? {}).map(([key, c]) => ({
+      station: Number(key),
+      title: c.title,
+      award: q.route?.[Number(key)]?.award ?? "Dũng sĩ " + c.title,
+      won: c.won,
+      players: c.players
+        .filter((p) => p.warrior && full.some((one) => one.id === p.id))
+        .map((p) => p.id),
+    })),
     players: full.map((p) =>
       teacher || p.id === id
         ? p
@@ -235,9 +281,9 @@ export function buildReport(
           },
     ),
     awards: {
-      hunter: full.filter((p) => p.length === maxLength).map((p) => p.id),
+      hunter: active.filter((p) => p.length === maxLength).map((p) => p.id),
       progress: maxRecovery
-        ? full
+        ? active
             .filter((p) => p.metrics.recoveryEarned === maxRecovery)
             .map((p) => p.id)
         : [],
@@ -266,10 +312,11 @@ export function buildReport(
           missed: 0,
           pending: 0,
           technical: 0,
-          total: people.length,
+          total: people.filter((p) => offered(e, p.id)).length,
           answers: [],
         };
         for (const p of people) {
+          if (!offered(e, p.id)) continue;
           const a = paper(e, p.id);
           const status = a?.exempt
             ? "technical"

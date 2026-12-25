@@ -62,6 +62,14 @@ export function standard(): Config {
     boss: stations.map(() => ({ ...defaults, autoHP: true, maxLoss: 2 })),
   };
 }
+/** Luật 2.0 cho bộ KHTN có sẵn: câu thử thách đúng +1, sai không mất đốt. */
+export const officialPoints = (game: Game): Game => ({
+  ...game,
+  config: {
+    ...game.config,
+    points: { ...game.config.points, challenge: [1, 0] },
+  },
+});
 const text = (v: unknown, max: number) =>
   typeof v === "string" && v.trim().length > 0 && v.length <= max;
 const num = (v: number, min: number, max: number) =>
