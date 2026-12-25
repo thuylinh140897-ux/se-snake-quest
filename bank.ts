@@ -27,6 +27,9 @@ export type Item = Card & {
   topic: string;
   role: Role;
   seconds: number;
+  id?: string;
+  /** Câu tự chọn có đồng hồ riêng theo `seconds` thay vì thời gian còn lại của trạm. */
+  timed?: boolean;
 };
 export type Config = {
   minutes: number[];
@@ -40,6 +43,8 @@ export type Stage = {
   subject: number;
   minutes: number;
   boss: Rules;
+  bossName?: string;
+  award?: string;
   items: Item[];
 };
 export type Game = {
@@ -85,7 +90,7 @@ export function issue(c: Item) {
     c.image !== undefined &&
     (typeof c.image !== "string" ||
       c.image.length > 1500000 ||
-      !/^(?:https:\/\/[^\s"<>]+|\/forces\.svg|data:image\/(?:png|jpeg|webp|gif);base64,[a-zA-Z0-9+/]+=*)$/.test(
+      !/^(?:https:\/\/[^\s"<>]+|\/(?:forces|khtn7\/[a-z0-9-]+)\.svg|data:image\/(?:png|jpeg|webp|gif);base64,[a-zA-Z0-9+/]+=*)$/.test(
         c.image,
       ))
   )
@@ -245,6 +250,9 @@ export function validate(g: Game, play = false): string {
         !num(stage.subject, 0, 2) ||
         !num(stage.minutes, 1, 120) ||
         !validBossRules(stage.boss) ||
+        [stage.bossName, stage.award].some(
+          (s) => s !== undefined && !text(s, 60),
+        ) ||
         !Array.isArray(stage.items) ||
         stage.items.length > 100
       )

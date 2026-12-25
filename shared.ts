@@ -74,6 +74,8 @@ export type QuizView = {
   };
   stationId?: string;
   stationTitle?: string;
+  bossName?: string;
+  award?: string;
   stationCount?: number;
   stationResult?: StationCeremony;
   stationTask?: StationTask;
@@ -116,6 +118,15 @@ export type StationCeremony = {
     damage: number;
     warrior: boolean;
     king: boolean;
+  }[];
+};
+/** Questions of one room, sent only to its teacher for the revision PDF. */
+export type StudySet = {
+  stations: {
+    title: string;
+    subject: number;
+    played: boolean;
+    items: import("./bank.ts").Item[];
   }[];
 };
 export type Rules = {

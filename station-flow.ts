@@ -12,6 +12,8 @@ export type SelfSession = {
   timedOut: number[];
   active?: number;
   taskEnd?: number;
+  /** Hạn của câu tự chọn có đồng hồ riêng; giữ nguyên khi em đổi câu rồi quay lại. */
+  deadlines?: Record<number, number>;
 };
 export type StationRun = {
   phase: "ready" | "working" | "review" | "scored";
@@ -138,10 +140,14 @@ function activate(
 ) {
   s.active = i;
   if (!s.opened.includes(i)) s.opened.push(i);
+  const c = q.bank[q.station][i],
+    limit = Math.min(run.end, at + c.seconds * 1000);
   s.taskEnd =
-    q.bank[q.station][i].role === "common"
-      ? Math.min(run.end, at + q.bank[q.station][i].seconds * 1000)
-      : run.end;
+    c.role === "common"
+      ? limit
+      : c.timed
+        ? ((s.deadlines ??= {})[i] ??= limit)
+        : run.end;
 }
 function next(q: Quiz, run: StationRun, s: SelfSession, at: number) {
   delete s.active;
@@ -256,7 +262,9 @@ export function stationView(q: Quiz, role: string, id: string): QuizView {
                 ? "submitted"
                 : s?.skipped.includes(i)
                   ? "skipped"
-                  : run.phase === "review" || run.phase === "scored"
+                  : run.phase === "review" ||
+                      run.phase === "scored" ||
+                      s?.timedOut.includes(i)
                     ? "expired"
                     : "available",
             },

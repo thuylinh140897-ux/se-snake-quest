@@ -82,6 +82,12 @@ HP tự động dùng N học sinh lúc bắt đầu Boss và tỉ lệ R của 
 
 Chạy `npm.cmd ci` nếu chưa cài, `npm.cmd run build` sau khi sửa mã và `npm.cmd test` với Chrome đã cài. Có thể đặt biến môi trường BROWSER thành msedge để chạy Edge. Kiểm thử dùng máy chủ loopback cổng 43219 và tệp SQLite riêng. Năm phiên độc lập cùng một phòng và một phiên Host ở phòng thứ hai. Kịch bản ghi điểm mẫu trực tiếp vào cơ sở dữ liệu thử để kiểm tra khôi phục sau tải lại và khởi động lại. Không có API sửa điểm từ trình duyệt.
 
+## Cách chơi và phiếu ôn tập PDF
+
+Nút **Cách chơi** có ở góc trên mọi màn hình, trang vào phòng và sảnh chờ. Giáo viên mở trên màn chiếu, học sinh đọc trên điện thoại. Nội dung nằm trong `client/howto.ts`; khi đổi luật chơi hoặc điểm thưởng cần sửa cả tệp này.
+
+Nút **Xuất PDF ôn tập** chỉ có ở máy giáo viên: trong Điều khiển phòng, màn kết quả trạm, bản đồ (sau khi chơi ít nhất một trạm) và tổng kết. Chọn các trạm đã chơi hoặc tất cả các trạm, có hoặc không kèm đáp án và giải thích ở cuối tệp. Máy chủ từ chối yêu cầu lấy câu hỏi từ học sinh và màn chiếu. Cần xuất trước khi đóng phòng; nếu phòng đã đóng, tạo phòng mới rồi xuất tất cả các trạm.
+
 ## Tổng kết và củng cố cuối buổi
 
 Sau Boss của trạm Sinh học, Host chọn Tổng kết. Xếp hạng dựa trên độ dài cuối cùng và giữ đồng hạng. Ba danh hiệu được tính từ độ dài, số câu phục hồi đúng đủ điều kiện và tỷ lệ đúng lần đầu. Đúng lần đầu bao gồm câu chung, thử thách và Boss, kể cả câu bỏ lỡ trong mẫu số. Câu phục hồi và lượt củng cố lưu riêng.

@@ -1,7 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import { randomInt } from "node:crypto";
 import { gradeAnswer, validAnswer } from "./answers.ts";
-import type { QuizView, Submission, Feedback } from "./shared.ts";
+import type { QuizView, StudySet, Submission, Feedback } from "./shared.ts";
 import { sample } from "./library.ts";
 import { roles, standard, type Game, type Config, type Item } from "./bank.ts";
 import type { Card } from "./questions.ts";
@@ -24,7 +24,10 @@ export type Quiz = Pick<
   mapMode?: boolean;
   catalog?: Game["catalog"];
   leftPlayers?: string[];
-  route?: { id: string; title: string; subject: number }[];
+  route?: Pick<
+    import("./bank.ts").Stage,
+    "id" | "title" | "subject" | "bossName" | "award"
+  >[];
   ceremonies?: Record<string, import("./shared.ts").StationCeremony>;
   completedStations?: number[];
   minutes: number[];
@@ -266,6 +269,8 @@ export function view(q: Quiz, role: string, id: string): QuizView {
   v.stationId = route?.id ?? "subject-" + v.station;
   v.stationTitle =
     route?.title ?? stations[v.station] ?? "Trạm " + (v.station + 1);
+  v.bossName = route?.bossName;
+  v.award = route?.award;
   v.stationCount = q.bank.length;
   v.mapMode = q.mapMode;
   v.stationSubject = route?.subject ?? v.station;
@@ -276,6 +281,21 @@ export function view(q: Quiz, role: string, id: string): QuizView {
   )
     v.stationResult = q.ceremonies?.[String(q.station)];
   return v;
+}
+/** A station counts as played once its Boss battle has been settled. */
+export function studyStations(q: Quiz): StudySet["stations"] {
+  return q.bank.flatMap((items, i) =>
+    items.length
+      ? [
+          {
+            title: q.route?.[i]?.title ?? stations[i] ?? "Trạm " + (i + 1),
+            subject: q.route?.[i]?.subject ?? i,
+            played: !!q.completedStations?.includes(i),
+            items,
+          },
+        ]
+      : [],
+  );
 }
 export function quizzes(db: DatabaseSync) {
   db.exec(
@@ -339,7 +359,13 @@ export function quizzes(db: DatabaseSync) {
       : [0, 1, 2].map((i) => game.items.filter((c) => c.subject === i));
     save(code, {
       minutes: stages ? stages.map((s) => s.minutes) : minutes,
-      route: stages?.map(({ id, title, subject }) => ({ id, title, subject })),
+      route: stages?.map(({ id, title, subject, bossName, award }) => ({
+        id,
+        title,
+        subject,
+        bossName,
+        award,
+      })),
       mapMode: flow === "map",
       catalog: game.catalog,
       ...(flow === "map" ? { completedStations: [] } : {}),

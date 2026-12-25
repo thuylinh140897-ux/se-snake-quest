@@ -8,13 +8,14 @@ import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { Server } from "socket.io";
 import { colors, type State, type Player } from "./shared.ts";
-import { quizzes, view } from "./quiz.ts";
+import { quizzes, studyStations, view } from "./quiz.ts";
 import { validate, type Game } from "./bank.ts";
 import { sample } from "./library.ts";
 import { buildReport } from "./report.ts";
 import { configuredGame } from "./configured-game.ts";
 import type { Action } from "./quiz.ts";
 const importedGame = configuredGame();
+const grade7Game = configuredGame(process.env.SE_GAME_K7_B64GZ ?? "");
 const roomFlow =
   process.env.SE_LEGACY_FLOW === "1"
     ? "legacy"
@@ -305,8 +306,15 @@ app.post(
       return void res
         .status(409)
         .json({ error: "Hãy mở lại phiên bản mới nhất của bộ game." });
+    const grade7 = !saved && req.body.grade === "7";
+    if (grade7 && !grade7Game)
+      return void res
+        .status(400)
+        .json({ error: "Máy chủ chưa được nạp bộ câu hỏi KHTN 7." });
     const game =
-      saved?.game ?? importedGame ?? sample(req.body.legacy !== false);
+      saved?.game ??
+      (grade7 ? grade7Game : importedGame) ??
+      sample(req.body.legacy !== false);
     const error = validate(game, true);
     if (error) return void res.status(400).json({ error });
     if (
@@ -504,6 +512,12 @@ io.on("connection", (socket) => {
       else sendQuiz(code);
     }
     ack(error);
+  });
+  socket.on("study:questions", (ack) => {
+    if (typeof ack !== "function") return;
+    const q = role === "host" ? quiz.read(code) : undefined;
+    if (!q) return ack({ error: "Chỉ giáo viên của phòng được lấy câu hỏi." });
+    ack({ stations: studyStations(q) });
   });
   socket.on("clock", (ack) => {
     if (typeof ack === "function") ack(Date.now());
