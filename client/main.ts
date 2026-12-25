@@ -2,11 +2,13 @@ import "./style.css";
 import { setupQuiz } from "./quiz.ts";
 import "./quiz.css";
 import { Arena, appearance } from "./arena.ts";
-import { setScene } from "./audio.ts";
+import { setMusic } from "./audio.ts";
+import { follow, rebase } from "./effects.ts";
 import "./howto.ts";
 import { setupStudy, studyButton } from "./study.ts";
 import { io } from "socket.io-client";
-import QRCode from "qrcode";
+import { drawInvite, inviteButton, setupRoom } from "./room.ts";
+import "./party.css";
 import { colors, stations, type QuizView, type State } from "../shared.ts";
 const $ = (s: string) => document.querySelector<HTMLElement>(s)!;
 const main = $("main");
@@ -30,6 +32,30 @@ $("#role").textContent = host
   : display
     ? "MÀN CHIẾU"
     : "HỌC SINH";
+/** Chỗ ngồi đã lưu trên máy, để quét lại QR không tạo thêm người chơi. */
+const seat = {
+  key: (room: string) => "se-seat:" + room,
+  read(room: string): { token: string; name: string } | undefined {
+    try {
+      return (
+        JSON.parse(localStorage.getItem(this.key(room)) || "null") || undefined
+      );
+    } catch {
+      return undefined;
+    }
+  },
+  save(room: string, value: { token: string; name: string }) {
+    try {
+      localStorage.setItem(this.key(room), JSON.stringify(value));
+    } catch {}
+  },
+  drop(room: string, token: string | null) {
+    try {
+      if (this.read(room)?.token === token)
+        localStorage.removeItem(this.key(room));
+    } catch {}
+  },
+};
 const names = ["Bạc hà", "Nắng", "Đại dương", "Dâu", "Nho", "Cam"];
 const tell = (message: string) => ($("#status").textContent = message);
 const escape = (value: string) =>
@@ -48,13 +74,13 @@ function join() {
     main.textContent = "Hãy mở liên kết màn chiếu do giáo viên cung cấp.";
     return;
   }
-  setScene("home");
+  setMusic("lobby");
   main.className = "entry";
-  main.innerHTML = `<section class="intro"><small>✦ &nbsp; KHOA HỌC THCS</small><h1>Snake<br><em>Quest</em></h1><div class="hero">${snake(0)}</div><p>Vật lí &nbsp; • &nbsp; Hóa học &nbsp; • &nbsp; Sinh học</p></section>
+  main.innerHTML = `<section class="intro"><small>SE · KHOA HỌC THCS</small><h1>Đấu trường<br><em>Rắn</em></h1><div class="hero">${snake(0)}</div><p>Vật lí &nbsp; • &nbsp; Hóa học &nbsp; • &nbsp; Sinh học</p></section>
  <form><h2>${host ? "Tạo phòng chơi" : "Vào phòng chơi"}</h2>
  ${
    host
-     ? `<label>PIN giáo viên<input name="pin" type="password" required placeholder="Nhập PIN của trung tâm"></label><label>Bộ nội dung<select name="grade"><option value="9">KHTN 9</option><option value="7">KHTN 7</option></select></label><details class="advanced"><summary>Cài đặt nâng cao</summary><p>Cô tự chọn trạm trên bản đồ. Chơi xong trở về bản đồ để chọn trạm mới.</p><input type="hidden" name="preset" value="default"><fieldset><legend>Thời lượng bộ mẫu (phút)</legend><div class="minutes">${["Vật lí", "Hóa học", "Sinh học"].map((s, i) => "<label>" + s + '<input type="number" required min="1" max="120" name="time' + i + '" value="15"></label>').join("")}</div></fieldset><label class="practice"><input type="checkbox" name="practice"> Thử hoạt ảnh với 3 rắn mẫu</label><a href="/bank" class="bank-link">Ngân hàng câu hỏi · Bộ game →</a></details>`
+     ? `<label>PIN giáo viên<input name="pin" type="password" required placeholder="Nhập PIN của trung tâm"></label><label>Bộ nội dung<select name="grade"><option value="9">KHTN 9</option><option value="7">KHTN 7</option></select></label><fieldset><legend>Số đốt khởi đầu</legend><div class="segment-choice"><label><input type="radio" name="initial" value="1"> 1 đốt</label><label><input type="radio" name="initial" value="3" checked> 3 đốt</label></div></fieldset><details class="advanced"><summary>Cài đặt nâng cao</summary><p>Cô tự chọn trạm trên bản đồ. Chơi xong trở về bản đồ để chọn trạm mới.</p><input type="hidden" name="preset" value="default"><fieldset><legend>Thời lượng bộ mẫu (phút)</legend><div class="minutes">${["Vật lí", "Hóa học", "Sinh học"].map((s, i) => "<label>" + s + '<input type="number" required min="1" max="120" name="time' + i + '" value="15"></label>').join("")}</div></fieldset><label class="practice"><input type="checkbox" name="practice"> Thử hoạt ảnh với 3 rắn mẫu</label><a href="/bank" class="bank-link">Ngân hàng câu hỏi · Bộ game →</a></details>`
      : `
  <label>Mã phòng<input name="code" required maxlength="6" minlength="6" placeholder="6 ký tự" autocapitalize="characters"></label>
  <label>Tên của em<input name="name" maxlength="20" required placeholder="Nhập biệt danh"></label>
@@ -62,9 +88,27 @@ function join() {
  }
  <button>${host ? "Tạo phòng" : "Tham gia"} &nbsp; →</button><a class="switch" href="${host ? "/play" : "/host"}">${host ? "Vào với tư cách học sinh" : "Dành cho giáo viên"}</a><p class="howto-line"><button type="button" data-howto>📖 Xem cách chơi</button></p></form>`;
   const form = document.querySelector("form")!;
-  if (!host)
-    (form.elements.namedItem("code") as HTMLInputElement).value =
-      params.get("code")?.slice(0, 6) || "";
+  if (!host) {
+    const input = form.elements.namedItem("code") as HTMLInputElement;
+    input.value = params.get("code")?.slice(0, 6) || "";
+    const back = document.createElement("button");
+    back.type = "button";
+    back.className = "rejoin";
+    const offer = () => {
+      const room = input.value.trim().toUpperCase(),
+        saved = seat.read(room);
+      back.remove();
+      if (!saved) return;
+      form.querySelector("h2")!.after(back);
+      back.textContent = "Vào lại với tên " + saved.name;
+      back.onclick = () => {
+        sessionStorage.setItem("player:" + room, saved.token);
+        location.replace("/play?room=" + room);
+      };
+    };
+    input.addEventListener("input", offer);
+    offer();
+  }
   form.onchange = () => {
     if (!host)
       $(".hero").innerHTML = snake(Number(new FormData(form).get("skin")));
@@ -72,7 +116,16 @@ function join() {
   form.onsubmit = async (e) => {
     e.preventDefault();
     const data = Object.fromEntries(new FormData(form));
-    const button = form.querySelector("button")!;
+    const joining = String(data.code ?? "")
+      .trim()
+      .toUpperCase();
+    if (!host && sessionStorage.getItem("left:" + joining))
+      return tell(
+        "Em đã thoát lượt chơi ở phòng này. Hãy chờ phòng mới để chơi lại từ đầu.",
+      );
+    const button = form.querySelector<HTMLButtonElement>(
+      "button:not([type=button])",
+    )!;
     button.disabled = true;
     try {
       const res = await fetch(host ? "/api/rooms" : "/api/join", {
@@ -83,6 +136,7 @@ function join() {
           legacy: true,
           practice: data.practice === "on",
           minutes: [0, 1, 2].map((i) => Number(data["time" + i])),
+          initial: host ? Number(data.initial) : undefined,
           skin: Number(data.skin),
           code: String(data.code).trim().toUpperCase(),
         }),
@@ -93,6 +147,16 @@ function join() {
       if (!res.ok) return tell(out.error);
       code = out.code;
       sessionStorage.setItem(key(), out.token);
+      if (host)
+        sessionStorage.setItem(
+          "facts:" + code,
+          JSON.stringify([
+            "Khoa học tự nhiên " + data.grade,
+            "Khởi đầu " + data.initial + " đốt",
+          ]),
+        );
+      else
+        seat.save(code, { token: out.token, name: String(data.name).trim() });
       location.replace("/" + (host ? "host" : "play") + "?room=" + code);
     } catch {
       tell("Chưa vào được phòng. Kiểm tra kết nối và quyền lưu phiên.");
@@ -112,10 +176,33 @@ function connect(token: string) {
     addresses: string[] = [],
     phase = "";
   let latestQuiz: QuizView | undefined;
+  const tools = host
+    ? setupRoom({
+        code,
+        url: joinUrl,
+        close: () => command("close"),
+        end: (skip, done) =>
+          socket
+            .timeout(5000)
+            .emit(
+              "quiz:action",
+              { op: "game:end", skip, revision: latestQuiz?.revision },
+              (err: Error | null, msg: string) =>
+                done(err ? "Chưa nhận xác nhận. Kiểm tra kết nối." : msg),
+            ),
+      })
+    : undefined;
+  const refreshTools = () =>
+    tools?.({
+      quiz: latestQuiz,
+      playing: phase === "playing" && !lastState?.practice,
+      closed: phase === "closed",
+    });
   let receivedAt = Date.now();
   let leaving = false;
   function quizLayout(q: QuizView) {
     latestQuiz = q;
+    refreshTools();
     receivedAt = Date.now();
     if (phase !== "playing") return;
     const stage = q.reviewing
@@ -132,13 +219,7 @@ function connect(token: string) {
                 ? "boss"
                 : "station";
     main.dataset.phase = stage;
-    setScene(
-      stage === "boss"
-        ? "boss"
-        : stage === "station" || stage === "review"
-          ? "station"
-          : "home",
-    );
+    follow(q);
     main.dataset.stationPhase = q.stationTask?.phase || q.step;
     const title = main.querySelector("#station-title");
     if (title)
@@ -187,8 +268,12 @@ function connect(token: string) {
     const ceremonyActions = main.querySelector<HTMLElement>(
       "#quiz .ceremony-actions",
     );
+    // Lúc chữa bài, câu hỏi nằm trên sân rắn nên nút chính ở lại cùng phần duyệt.
+    const reviewingNow = ["review", "scored"].includes(
+      latestQuiz?.stationTask?.phase ?? "",
+    );
     if (ceremonyActions) slot.replaceChildren(ceremonyActions);
-    else if (primary) {
+    else if (primary && !reviewingNow) {
       slot.replaceChildren(primary);
       primary.classList.add("station-primary");
     } else slot.replaceChildren();
@@ -219,11 +304,15 @@ function connect(token: string) {
     main.inert = true;
   };
   socket.on("disconnect", () => {
+    rebase();
     if (phase !== "closed" && !leaving) offline();
   });
   socket.on("connect_error", (err) => {
     if (err.message !== "expired") return offline();
     arena.stop();
+    phase = "closed";
+    refreshTools();
+    seat.drop(code, sessionStorage.getItem(key()));
     sessionStorage.removeItem(key());
     main.inert = false;
     tell("");
@@ -249,17 +338,28 @@ function connect(token: string) {
           tell(err ? "Chưa nhận phản hồi từ máy chủ." : msg);
       });
   }
+  /** Môn, lớp và số đốt khởi đầu, chỉ có trên máy đã tạo phòng. */
+  function roomFacts() {
+    const facts: string[] = JSON.parse(
+      sessionStorage.getItem("facts:" + code) || "[]",
+    );
+    return facts.length
+      ? '<div class="room-facts">' +
+          facts.map((fact) => "<span>" + escape(fact) + "</span>").join("") +
+          "</div>"
+      : "";
+  }
+  function joinUrl() {
+    return base + "/play?code=" + code;
+  }
   function links() {
-    const url = base + "/play?code=" + code;
-    $("#url").textContent = url;
-    QRCode.toCanvas($("#roomQR") as HTMLCanvasElement, url, {
-      width: 192,
-      margin: 2,
-    });
+    $("#url").textContent = joinUrl();
+    drawInvite($("#roomQR") as HTMLCanvasElement, joinUrl());
   }
   function layout(s: State) {
     if (phase === "closed") {
       arena.stop();
+      seat.drop(code, sessionStorage.getItem(key()));
       sessionStorage.removeItem(key());
       main.innerHTML =
         '<section><h2>Phòng đã đóng</h2><a href="/' +
@@ -269,13 +369,14 @@ function connect(token: string) {
     }
     const playing = phase === "playing";
     main.dataset.roomPhase = phase;
-    if (!playing) setScene("home");
-    else if (s.practice) setScene("station");
+    if (!playing) setMusic("lobby");
+    else if (s.practice) setMusic("gameplay");
     main.className = "room " + role + (playing ? " live" : "");
     main.dataset.phase = "station";
     main.dataset.view = "single";
     main.innerHTML = `<section class="info"><small id="station-label">${playing ? "TRẠM KHOA HỌC" : "SẢNH CHỜ"}</small>
  <h2 id="station-title">${playing ? "Sẵn sàng" : "Mã phòng"}</h2><strong>${code}</strong>
+ ${playing ? "" : roomFacts()}
  ${playing ? "" : role === "player" ? "<p>Đợi giáo viên bắt đầu nhé!</p>" : '<canvas id="roomQR"></canvas><p id="url"></p>'}
  ${playing ? "" : '<p class="howto-line"><button type="button" data-howto>📖 Xem cách chơi</button></p>'}
  <div id="self"></div>
@@ -290,7 +391,7 @@ function connect(token: string) {
  }
  ${
    host
-     ? `${playing ? '<details id="room-controls"><summary>Điều khiển phòng</summary>' : '<button id="start">' + (s.practice ? "Bắt đầu" : "Bắt đầu và chọn trạm") + '</button><p id="hint"></p><details id="room-controls"><summary>Điều khiển phòng</summary>'}
+     ? `${playing && !s.practice ? inviteButton() : ""}${playing ? '<details id="room-controls"><summary>Điều khiển phòng</summary>' : '<button id="start">' + (s.practice ? "Bắt đầu" : "Bắt đầu và chọn trạm") + '</button><p id="hint"></p><details id="room-controls"><summary>Điều khiển phòng</summary>'}
  ${s.practice ? "" : studyButton()}<button id="close">Đóng phòng</button></details>`
      : ""
  }
@@ -324,6 +425,8 @@ function connect(token: string) {
             }
             phase = "closed";
             socket.disconnect();
+            sessionStorage.setItem("left:" + code, "1");
+            seat.drop(code, sessionStorage.getItem(key()));
             sessionStorage.removeItem(key());
             location.replace("/play");
           });
@@ -407,6 +510,7 @@ function connect(token: string) {
       phase = s.phase;
       layout(s);
     }
+    refreshTools();
     if (phase === "closed") return;
     const n = s.players.filter((p) => p.online).length;
     $("#count").textContent = n + "/" + s.players.length + " trực tuyến";
@@ -425,11 +529,11 @@ function connect(token: string) {
         snake(own.skin) +
         "<h2>" +
         escape(own.name) +
-        "</h2>" +
+        "</h2><span>" +
         own.score +
-        " điểm · " +
+        ' điểm · <span class="self-length">' +
         own.length +
-        " đốt";
+        " đốt</span></span>";
     if (phase === "playing") {
       const active = new Set(s.players.map((player) => "card-" + player.id));
       main
@@ -465,7 +569,11 @@ function connect(token: string) {
   });
 }
 const token = sessionStorage.getItem(key());
-if (location.pathname === "/bank")
+// Quét lại QR trong cùng tab: vào thẳng chỗ ngồi đang có.
+const scanned = params.get("code") || "";
+if (role === "player" && !code && sessionStorage.getItem("player:" + scanned))
+  location.replace("/play?room=" + scanned);
+else if (location.pathname === "/bank")
   import("./library.ts").then((m) => m.start());
 else if (token && /^[A-Z2-9]{6}$/.test(code)) connect(token);
 else join();

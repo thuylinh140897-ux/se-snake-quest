@@ -10,7 +10,7 @@
 .map-heading small {
   font-size: 11px;
   letter-spacing: 1.8px;
-  color: #49e6c1;
+  color: var(--good-text);
   font-weight: 900;
 }
 .map-heading h2 {
@@ -20,7 +20,7 @@
 .map-heading p,
 .map-footnote,
 .map-wait {
-  color: #b7c8eb;
+  color: var(--muted);
   line-height: 1.6;
 }
 .map-heading p {
@@ -34,16 +34,16 @@
 .map-progress b {
   display: block;
   font-size: 36px;
-  color: #ffe28b;
+  color: var(--gold-text);
 }
 .map-progress b span {
   font-size: 20px;
-  color: #aab7d7;
+  color: var(--muted);
 }
 .map-progress small {
   letter-spacing: 0;
   font-size: 12px;
-  color: #aab7d7;
+  color: var(--muted);
 }
 .map-progress-bar {
   appearance: none;
@@ -52,18 +52,18 @@
   border: 0;
   border-radius: 999px;
   overflow: hidden;
-  background: #29345b;
+  background: var(--raised);
   margin: 22px 0 14px;
 }
 .map-progress-bar::-webkit-progress-bar {
-  background: #29345b;
+  background: var(--raised);
 }
 .map-progress-bar::-webkit-progress-value {
-  background: linear-gradient(90deg, #39e9b9, #89ecff);
+  background: linear-gradient(90deg, var(--green), var(--green));
   border-radius: 999px;
 }
 .map-progress-bar::-moz-progress-bar {
-  background: #39e9b9;
+  background: var(--green);
 }
 .map-actions {
   display: flex;
@@ -75,16 +75,16 @@
 .map-actions button.map-main {
   width: auto;
   min-width: 250px;
-  background: #3fe9b9;
-  color: #062b38;
+  background: var(--green);
+  color: var(--edge);
   padding: 15px 24px;
   font-weight: 900;
-  box-shadow: 0 4px 0 #158a7a;
+  box-shadow: 0 4px 0 var(--edge);
 }
 .map-actions button.map-stop {
   width: auto;
-  background: #29375d;
-  color: #d6e0f6;
+  background: var(--raised);
+  color: var(--muted);
   box-shadow: none;
 }
 .map-wait {
@@ -102,18 +102,18 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 0;
-  border: 1px solid #405075;
+  border: 1px solid var(--line);
   border-radius: 18px;
-  background: linear-gradient(145deg, #1c3154, #19223f);
+  background: linear-gradient(145deg, var(--raised), var(--raised));
   padding: 19px;
   box-shadow: inset 0 1px 0 #ffffff0c;
   overflow-wrap: anywhere;
 }
 .map-grid .map-station.subject-1 {
-  background: linear-gradient(145deg, #332956, #1c2445);
+  background: linear-gradient(145deg, var(--raised), var(--raised));
 }
 .map-grid .map-station.subject-2 {
-  background: linear-gradient(145deg, #173d40, #17243e);
+  background: linear-gradient(145deg, var(--raised), var(--well));
 }
 .map-card-top {
   width: 100%;
@@ -126,15 +126,15 @@
   font-size: 13px;
   font-weight: 900;
   letter-spacing: 2px;
-  color: #a8c6f3;
+  color: var(--muted);
 }
 .map-state {
   font-size: 10px;
   font-weight: 800;
-  background: #ffffff10;
+  background: var(--tint);
   border-radius: 99px;
   padding: 5px 8px;
-  color: #afc2e6;
+  color: var(--muted);
 }
 .map-icon {
   display: block;
@@ -150,7 +150,7 @@
 .map-grid .map-station p {
   font-size: 12px;
   line-height: 1.5;
-  color: #b5c6e7;
+  color: var(--muted);
   margin: 0;
 }
 .map-grid .map-station button.map-pick {
@@ -159,22 +159,22 @@
   margin: 14px 0 0;
   padding: 10px 12px;
   border-radius: 12px;
-  background: #3fe9b9;
-  color: #062b38;
+  background: var(--green);
+  color: var(--edge);
   font-size: 15px;
   font-weight: 900;
-  box-shadow: 0 3px 0 #158a7a;
+  box-shadow: 0 3px 0 var(--edge);
 }
 .map-grid .map-station.completed {
   border-color: #42caab80;
-  background: linear-gradient(145deg, #1b4248, #1a2b40);
+  background: linear-gradient(145deg, var(--raised), var(--raised));
 }
 .map-station.completed .map-state {
   background: #30dcbf25;
-  color: #6ef1ce;
+  color: var(--good-text);
 }
 .map-grid .map-station.current {
-  border-color: #ffdc77;
+  border-color: var(--gold);
   box-shadow: 0 0 0 2px #ffdc7720;
 }
 .map-footnote {
@@ -267,20 +267,20 @@
   }
 }
 .map-grid .map-station.locked {
-  background: #19223a;
-  border-color: #39435e;
+  background: var(--well);
+  border-color: var(--line);
   opacity: 0.65;
 }
 .map-station.locked .map-icon {
   filter: grayscale(1);
 }
 .map-station.locked .map-state {
-  background: #ffffff08;
-  color: #b7bfce;
+  background: var(--tint);
+  color: var(--muted);
 }
 .map-availability {
   font-size: 12px;
-  color: #a9c2e6;
+  color: var(--muted);
   line-height: 1.5;
   margin: 17px 0 -8px;
 }

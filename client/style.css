@@ -6,8 +6,8 @@
     16px/1.5 "Segoe UI",
     Arial,
     sans-serif;
-  color: #f7f7ff;
-  background: #0c1031;
+  color: var(--text);
+  background: var(--well);
   --mint: #47efbd;
 }
 body {
@@ -40,7 +40,7 @@ header b {
   background: var(--mint);
   padding: 5px 8px;
   border-radius: 10px;
-  color: #10203b;
+  color: var(--edge);
 }
 a {
   color: inherit;
@@ -65,11 +65,11 @@ main {
 }
 section,
 form {
-  background: #191e46;
-  border: 1px solid #414675;
+  background: var(--raised);
+  border: 1px solid var(--line);
   border-radius: 26px;
   padding: clamp(18px, 3vw, 36px);
-  box-shadow: 0 9px #080c27;
+  box-shadow: 0 9px var(--edge);
   min-width: 0;
 }
 .intro {
@@ -88,7 +88,7 @@ h1 {
   transform: rotate(-5deg);
 }
 em {
-  color: #ffcf55;
+  color: var(--gold-text);
   text-shadow: 0 7px #de654c;
 }
 .hero {
@@ -101,7 +101,7 @@ p,
 .switch,
 legend,
 label {
-  color: #c4caef;
+  color: var(--muted);
   font-weight: 600;
 }
 h2 {
@@ -122,11 +122,11 @@ button,
   display: block;
   width: 100%;
   padding: 14px;
-  border: 1px solid #535886;
+  border: 1px solid var(--line);
   border-radius: 13px;
   font: inherit;
-  color: white;
-  background: #0f1535;
+  color: var(--text);
+  background: var(--well);
   margin-top: 6px;
 }
 input[name="code"],
@@ -153,7 +153,7 @@ fieldset {
   width: 100%;
   border: 2px solid transparent;
   border-radius: 12px;
-  background: #101636;
+  background: var(--well);
 }
 .skins input {
   position: absolute;
@@ -166,7 +166,7 @@ fieldset {
 input:checked + svg,
 input:focus-visible + svg {
   border-color: var(--mint);
-  background: #314864;
+  background: var(--raised);
 }
 button,
 #open {
@@ -174,9 +174,9 @@ button,
   cursor: pointer;
   margin-top: 18px;
   background: var(--mint);
-  color: #0d1c32;
+  color: var(--edge);
   border: none;
-  box-shadow: 0 4px #209d94;
+  box-shadow: 0 4px var(--edge);
   text-align: center;
 }
 button:hover,
@@ -204,7 +204,7 @@ button:disabled {
 strong {
   display: block;
   font: bold clamp(34px, 3.6vw, 58px) monospace;
-  color: #ffcf55;
+  color: var(--gold-text);
   margin: 8px auto;
 }
 canvas {
@@ -217,15 +217,15 @@ canvas {
   overflow-wrap: anywhere;
 }
 #open {
-  background: #bbaeff;
-  box-shadow: 0 4px #6b56b5;
+  background: var(--lilac);
+  box-shadow: 0 4px var(--edge);
 }
 summary {
   cursor: pointer;
 }
 #close {
   background: none;
-  color: #ff97b6;
+  color: var(--bad-text);
   box-shadow: none;
 }
 #self svg {
@@ -238,7 +238,7 @@ article span {
   white-space: nowrap;
 }
 article {
-  background: #101637;
+  background: var(--well);
   border-radius: 16px;
   padding: 11px 15px;
   margin-top: 10px;
@@ -257,15 +257,15 @@ article svg {
   opacity: 0.65;
 }
 .away span {
-  color: #ffbf43;
+  color: var(--gold-text);
 }
 #status:not(:empty) {
   position: fixed;
   bottom: 15px;
   left: 50%;
   transform: translateX(-50%);
-  background: #ffcf55;
-  color: #17173b;
+  background: var(--gold);
+  color: var(--edge);
   font-weight: bold;
   padding: 12px 20px;
   border-radius: 14px;
@@ -316,7 +316,7 @@ article svg {
 }
 .tools {
   padding: 0 14px 16px;
-  background: #11183a;
+  background: var(--well);
   border-radius: 18px;
   text-align: left;
 }
@@ -328,12 +328,12 @@ article svg {
   margin: 0;
 }
 #minus {
-  background: #ff98ae;
-  box-shadow: 0 4px #c65377;
+  background: var(--rose);
+  box-shadow: 0 4px var(--edge);
 }
 #mute {
-  background: #384373;
-  color: white;
+  background: var(--raised);
+  color: var(--text);
   box-shadow: none;
 }
 .live .board {
@@ -342,7 +342,8 @@ article svg {
 .live article {
   gap: 4px;
   background:
-    radial-gradient(ellipse at center, #162650, transparent 80%), #0b1332;
+    radial-gradient(ellipse at center, var(--raised), transparent 80%),
+    var(--well);
   padding: 10px 12px;
 }
 .live article b,
@@ -354,7 +355,7 @@ article svg {
   width: 100%;
   height: clamp(112px, 15vh, 160px);
   margin: 0;
-  background: radial-gradient(#ffffff14 1px, transparent 1px) 0 0/17px 17px;
+  background: radial-gradient(var(--tint) 1px, transparent 1px) 0 0/17px 17px;
 }
 .live.display {
   display: block;
@@ -374,7 +375,7 @@ article svg {
   font-size: 16px;
 }
 .live.display .info strong {
-  color: #ffcd64;
+  color: var(--gold-text);
   font-size: 22px;
 }
 .live.display #self {
@@ -429,9 +430,9 @@ article svg {
 
 .advanced {
   padding: 0 14px;
-  border: 1px solid #414d7b;
+  border: 1px solid var(--line);
   border-radius: 14px;
-  background: #111936;
+  background: var(--well);
 }
 .advanced p {
   font-size: 13px;
@@ -476,8 +477,8 @@ article svg {
   width: auto;
   margin: 8px 0 0;
   padding: 8px 12px;
-  background: #33405f;
-  color: #d6dfed;
+  background: var(--raised);
+  color: var(--muted);
   box-shadow: none;
   font-size: 13px;
 }
@@ -488,14 +489,14 @@ article svg {
   padding: 9px 13px;
   margin: 0;
   border-radius: 12px;
-  color: #dce3ff;
-  background: #2c365f;
+  color: var(--text);
+  background: var(--raised);
   font-size: 14px;
 }
 #room-controls[open] {
   flex-basis: 100%;
   padding: 10px;
-  border: 1px solid #4b5580;
+  border: 1px solid var(--line);
   border-radius: 14px;
 }
 #room-controls[open] > summary {
@@ -518,9 +519,9 @@ article svg {
   width: min(440px, 100%);
   gap: 6px;
   padding: 5px;
-  border: 1px solid #45547c;
+  border: 1px solid var(--line);
   border-radius: 16px;
-  background: #0e1735;
+  background: var(--well);
   margin-bottom: 16px;
 }
 #arena-tabs button {
@@ -529,11 +530,11 @@ article svg {
   padding: 10px 8px;
   background: transparent;
   box-shadow: none;
-  color: #c5d1f2;
+  color: var(--muted);
 }
 #arena-tabs button[aria-selected="true"] {
-  background: #62f1c0;
-  color: #10273a;
+  background: var(--green);
+  color: var(--edge);
 }
 .room.live:is(.host, .display):is(
     [data-phase="boss"],
@@ -571,11 +572,11 @@ article svg {
 .arena-top p {
   margin: 4px 0 0;
   font-size: 14px;
-  color: #a9c8d4;
+  color: var(--muted);
 }
 #arena-clock {
   flex: none;
-  color: #ffdb67;
+  color: var(--gold-text);
   font: 900 30px monospace;
 }
 #shared-arena {
@@ -588,7 +589,7 @@ article svg {
   margin: 0;
   border: 2px solid #4fbda559;
   border-radius: 18px;
-  background: #091730;
+  background: var(--well);
   box-shadow: 0 0 28px #44d5bd0b;
 }
 .room.live .arena-legend,
@@ -605,8 +606,8 @@ article svg {
   gap: 8px;
   margin: 0;
   padding: 9px 12px;
-  background: #111c38;
-  border: 1px solid #324563;
+  background: var(--well);
+  border: 1px solid var(--line);
   border-left: 4px solid var(--ink);
   border-radius: 12px;
   min-width: 0;
@@ -616,7 +617,7 @@ article svg {
   align-items: center;
   gap: 8px;
   font-size: 14px;
-  color: #ecf7ff;
+  color: var(--text);
   min-width: 0;
 }
 .room.live .arena-legend article span {
@@ -632,7 +633,7 @@ article svg {
   flex: none;
   width: 16px;
   height: 16px;
-  border: 1px solid #ffffff70;
+  border: 1px solid var(--hair);
   border-radius: 50%;
   background: var(--ink);
 }
@@ -646,7 +647,7 @@ article svg {
 }
 [data-pattern="2"] .snake-swatch {
   background:
-    repeating-linear-gradient(45deg, transparent 0 5px, #ffffffab 5px 8px),
+    repeating-linear-gradient(45deg, transparent 0 5px, var(--tint) 5px 8px),
     var(--ink);
 }
 [data-pattern="3"] .snake-swatch {
@@ -671,13 +672,13 @@ article svg {
   display: block;
 }
 .room.live.player #arena-panel {
-  border: 1px solid #3c4c72;
+  border: 1px solid var(--line);
   border-radius: 14px;
   padding: 0 12px 12px;
   margin-top: 12px;
 }
 .room.live.player #arena-panel > summary {
-  color: #9fe6d1;
+  color: var(--good-text);
   margin: 12px 0;
 }
 .room.live.player .arena-top {

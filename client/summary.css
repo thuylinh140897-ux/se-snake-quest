@@ -1,13 +1,12 @@
 .results {
-  --gold: #ffcf55;
-  color: #f7f8ff;
+  color: var(--text);
 }
 .results .finish {
   padding: 20px 0 12px;
   text-align: center;
 }
 .results .finish small {
-  color: #8cebd3;
+  color: var(--good-text);
   letter-spacing: 2px;
 }
 .results .finish h2 {
@@ -18,13 +17,13 @@
 .results .finish p {
   margin: 5px 0;
   font-size: 14px;
-  color: #c4caef;
+  color: var(--muted);
 }
 .results .boss-total {
   display: inline-flex;
   gap: 8px;
-  background: #393057;
-  border: 1px solid #80724b;
+  background: var(--raised);
+  border: 1px solid var(--line);
   color: var(--gold);
   border-radius: 30px;
   padding: 7px 15px;
@@ -36,7 +35,7 @@
 }
 .results .table-scroll {
   overflow-x: auto;
-  border: 1px solid #3d477b;
+  border: 1px solid var(--line);
   border-radius: 14px;
 }
 .results table {
@@ -46,8 +45,8 @@
   text-align: left;
 }
 .results th {
-  background: #252f5c;
-  color: #bbc9f3;
+  background: var(--raised);
+  color: var(--muted);
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
@@ -55,7 +54,7 @@
 .results th,
 .results td {
   padding: 11px 12px;
-  border-bottom: 1px solid #303960;
+  border-bottom: 1px solid var(--line);
   vertical-align: top;
 }
 .results td {
@@ -75,7 +74,7 @@
 }
 .results .ranking td:nth-child(3) {
   font-size: 19px;
-  color: #7ff2ce;
+  color: var(--good-text);
   font-weight: 900;
 }
 .results .swatch {
@@ -92,8 +91,8 @@
 }
 .results .award {
   padding: 16px 12px;
-  background: linear-gradient(145deg, #343065, #232b50);
-  border: 1px solid #534e8d;
+  background: linear-gradient(145deg, var(--raised), var(--raised));
+  border: 1px solid var(--line);
   border-radius: 15px;
   text-align: center;
 }
@@ -103,18 +102,18 @@
 }
 .results .award h4 {
   font-size: 14px;
-  color: #fdd67a;
+  color: var(--gold-text);
   margin: 5px 0 9px;
 }
 .results .award p {
   margin: 0;
   font-size: 14px;
   overflow-wrap: anywhere;
-  color: #f4f5ff;
+  color: var(--text);
 }
 .results .award small {
   display: block;
-  color: #b8c0e5;
+  color: var(--muted);
   font-size: 11px;
   letter-spacing: 0;
   line-height: 1.4;
@@ -127,36 +126,36 @@
 }
 .results .stat {
   padding: 13px;
-  background: #212b50;
+  background: var(--raised);
   border-radius: 13px;
 }
 .results .stat b {
   display: block;
-  color: #87eed0;
+  color: var(--good-text);
   font-size: 24px;
   line-height: 1.2;
 }
 .results .stat span {
   display: block;
   font-size: 12px;
-  color: #bfc9ed;
+  color: var(--muted);
   margin-top: 5px;
 }
 .results .definitions {
   font-size: 12px;
-  color: #aebde6;
+  color: var(--muted);
   line-height: 1.6;
   margin-top: 16px;
 }
 .results .definitions summary {
   cursor: pointer;
-  color: #b9cdf8;
+  color: var(--muted);
   margin: 8px 0;
 }
 .results .definitions p {
   font-size: 12px;
   margin: 8px 0;
-  color: #b4c0e0;
+  color: var(--muted);
 }
 .results .bosses {
   display: grid;
@@ -165,33 +164,33 @@
 }
 .results .boss-card {
   padding: 14px;
-  background: #20294b;
-  border: 1px solid #424c7f;
+  background: var(--raised);
+  border: 1px solid var(--line);
   border-radius: 14px;
 }
 .results .boss-card b {
   display: block;
   font-size: 14px;
-  color: #e6deff;
+  color: var(--text);
 }
 .results .boss-card span {
   display: block;
   font-size: 20px;
-  color: #88edce;
+  color: var(--good-text);
   font-weight: 900;
   margin: 6px 0;
 }
 .results .boss-card small {
   letter-spacing: 0;
   font-size: 12px;
-  color: #bdc7e8;
+  color: var(--muted);
 }
 .results .report-tools {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  background: #222c51;
+  background: var(--raised);
   border-radius: 14px;
   padding: 12px;
   margin: 20px 0;
@@ -206,13 +205,13 @@
   box-shadow: none;
 }
 #quiz .results .report-tools button {
-  background: #b9adff;
-  color: #1b2548;
+  background: var(--lilac);
+  color: var(--edge);
 }
 .results .report-tools label {
   margin: 0 0 0 auto;
   font-size: 12px;
-  color: #c4cdef;
+  color: var(--muted);
 }
 .results .report-tools input {
   display: inline-block;
@@ -222,10 +221,10 @@
   border-radius: 8px;
 }
 .results .question-report {
-  border: 1px solid #414b7a;
+  border: 1px solid var(--line);
   border-radius: 14px;
   margin: 10px 0;
-  background: #192344;
+  background: var(--raised);
 }
 .results .question-report summary {
   cursor: pointer;
@@ -240,7 +239,7 @@
 }
 .results .question-report summary:before {
   content: "+";
-  color: #80e8ce;
+  color: var(--good-text);
   font-weight: 900;
   font-size: 22px;
   line-height: 1.2;
@@ -250,7 +249,7 @@
 }
 .results .question-report summary b {
   font-size: 14px;
-  color: #f0f4ff;
+  color: var(--text);
 }
 .results .question-description {
   flex: 1;
@@ -260,12 +259,12 @@
   display: block;
   font-size: 11px;
   letter-spacing: 0;
-  color: #aebee9;
+  color: var(--muted);
   margin-top: 5px;
 }
 .results .question-count {
   font-size: 12px;
-  color: #ffb1c0;
+  color: var(--bad-text);
   white-space: nowrap;
 }
 .results .question-body {
@@ -273,19 +272,19 @@
 }
 .results .knowledge {
   padding: 10px 12px;
-  border-left: 3px solid #b3a1ff;
-  background: #2a2d55;
+  border-left: 3px solid var(--lilac);
+  background: var(--raised);
   border-radius: 0 8px 8px 0;
   margin: 10px 0;
 }
 .results .knowledge b {
   font-size: 12px;
-  color: #ccbeff;
+  color: var(--muted);
 }
 .results .knowledge p {
   font-size: 13px;
   margin: 5px 0;
-  color: #e2e8ff;
+  color: var(--text);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -297,33 +296,33 @@
 .results .answer-status {
   font-size: 12px;
   font-weight: 700;
-  color: #90e6d1;
+  color: var(--good-text);
   white-space: nowrap;
 }
 .results .answer-status.wrong {
-  color: #ffb2c2;
+  color: var(--bad-text);
 }
 .results .answer-status.missed {
-  color: #ffc978;
+  color: var(--gold-text);
 }
 .results .answer-status.pending {
-  color: #c9b0ff;
+  color: var(--muted);
 }
 .results .student-history {
-  border: 1px solid #424b79;
+  border: 1px solid var(--line);
   border-radius: 12px;
   padding: 13px;
   margin: 9px 0;
-  background: #17203f;
+  background: var(--well);
 }
 .results .student-history > summary {
   cursor: pointer;
-  color: #dfe9ff;
+  color: var(--text);
   font-weight: 700;
   margin: 0;
 }
 .results .student-history > summary small {
-  color: #b9c7eb;
+  color: var(--muted);
   font-size: 12px;
   font-weight: 400;
   letter-spacing: 0;
@@ -332,14 +331,14 @@
   margin-top: 13px;
 }
 .results .report-error {
-  color: #ffc2cf;
+  color: var(--bad-text);
   font-size: 13px;
   min-height: 1.5em;
   margin: 6px 0;
 }
 .results .neutral,
 .results .subheading {
-  color: #afbcdf;
+  color: var(--muted);
   font-size: 12px;
   margin: 6px 0;
 }

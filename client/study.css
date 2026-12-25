@@ -1,8 +1,8 @@
 button.study-open,
 #quiz button.study-open {
-  background: #b9adff;
-  color: #1b2548;
-  box-shadow: 0 4px #6b56b5;
+  background: var(--lilac);
+  color: var(--edge);
+  box-shadow: 0 4px var(--edge);
 }
 #quiz button.study-open {
   width: auto;
@@ -29,7 +29,7 @@ button.study-open,
   align-items: flex-start;
   gap: 12px;
   margin: 10px 0;
-  color: #e6ebff;
+  color: var(--text);
   cursor: pointer;
 }
 .study-form label:has(:disabled) {
@@ -45,7 +45,7 @@ button.study-open,
 .study-form fieldset {
   margin-bottom: 14px;
   padding-bottom: 6px;
-  border-bottom: 1px solid #343e6d;
+  border-bottom: 1px solid var(--line);
 }
 .study-status {
   min-height: 1.5em;

@@ -1,26 +1,22 @@
-// Music and effects are synthesised with Web Audio: no sound files, no licences.
+// Phát nhạc nền, nhạc hiệu và hiệu ứng theo danh mục ở sounds.ts.
+// Có file thì phát file; chưa có hoặc file hỏng thì tự tổng hợp bằng Web Audio.
 import "./audio.css";
+import {
+  sounds,
+  type EffectId,
+  type LoopId,
+  type Phrase,
+  type SoundId,
+  type ThemeId,
+  type Track,
+} from "./sounds.ts";
 
-export type Scene = "home" | "station" | "boss";
 type Settings = {
   music: boolean;
   fx: boolean;
   musicVolume: number;
   fxVolume: number;
 };
-type Track = {
-  bpm: number;
-  chords: string[];
-  lead: string[];
-  leadWave: OscillatorType;
-  leadLevel: number;
-  bass: number[];
-  arp: number[];
-  kick: number[];
-  snare: number[];
-  hat: number[];
-};
-
 const place =
   { "/host": "host", "/display": "display", "/play": "play", "/bank": "bank" }[
     location.pathname
@@ -32,8 +28,8 @@ const storageKey = "se-sound-" + place;
 const settings: Settings = {
   music: loud,
   fx: loud,
-  musicVolume: 45,
-  fxVolume: 75,
+  musicVolume: 40,
+  fxVolume: 65,
 };
 try {
   const saved = JSON.parse(localStorage.getItem(storageKey) || "{}");
@@ -46,74 +42,16 @@ try {
   // Storage may be blocked; defaults still work.
 }
 
-const every = (step: number, from = 0) =>
-  Array.from({ length: 16 }, (_, i) => i).filter((i) => i % step === from);
-// One chord and eight eighth-notes of melody per bar; numbers are sixteenths.
-const tracks: Record<Scene, Track> = {
-  home: {
-    bpm: 108,
-    chords: ["C", "Am", "F", "G", "C", "Em", "F", "G"],
-    lead: [
-      "E5 . G5 . C6 . G5 .",
-      "A5 . E5 . C5 . E5 .",
-      "F5 . A5 . C6 . A5 .",
-      "G5 . D5 . B4 . D5 .",
-      "E5 G5 C6 . B5 . G5 .",
-      "E5 . B5 . G5 . E5 .",
-      "F5 . A5 G5 F5 . E5 .",
-      "D5 . G5 . . . . .",
-    ],
-    leadWave: "triangle",
-    leadLevel: 0.2,
-    bass: [0, 6, 8, 14],
-    arp: every(4, 2),
-    kick: [0, 8],
-    snare: [4, 12],
-    hat: every(4, 2),
-  },
-  station: {
-    bpm: 86,
-    chords: ["Am", "F", "C", "G", "Am", "F", "Dm", "E"],
-    lead: [
-      "E5 . . . C5 . . .",
-      "A4 . . C5 . . . .",
-      "G4 . . . E5 . D5 .",
-      "B4 . . . . . . .",
-      "C5 . . . E5 . . .",
-      "F5 . . E5 . . C5 .",
-      "D5 . . . A4 . . .",
-      "B4 . . . . . . .",
-    ],
-    leadWave: "sine",
-    leadLevel: 0.17,
-    bass: [0, 8],
-    arp: every(2),
-    kick: [0],
-    snare: [],
-    hat: [4, 12],
-  },
-  boss: {
-    bpm: 148,
-    chords: ["Em", "Em", "C", "D", "Em", "Em", "Am", "B"],
-    lead: [
-      "E5 . E5 G5 . E5 B5 .",
-      "A5 G5 E5 . D5 . E5 .",
-      "C5 . C5 E5 . G5 . E5",
-      "F#5 . D5 . A5 . F#5 .",
-      "E5 . E5 G5 . B5 E6 .",
-      "D6 B5 G5 . E5 . G5 .",
-      "A5 . C6 . A5 . E5 .",
-      "D#5 . F#5 . B5 . . .",
-    ],
-    leadWave: "sawtooth",
-    leadLevel: 0.1,
-    bass: every(2),
-    arp: [],
-    kick: every(4),
-    snare: [4, 12],
-    hat: every(2),
-  },
-};
+/** File thật trong client/sounds, theo tên không kèm đuôi; thư mục trống vẫn chạy bình thường. */
+const files: Record<string, string> = Object.fromEntries(
+  Object.entries(
+    import.meta.glob<string>("./sounds/*.{mp3,ogg,m4a,wav}", {
+      eager: true,
+      query: "?url",
+      import: "default",
+    }),
+  ).map(([name, url]) => [name.split("/").at(-1)!.split(".")[0], url]),
+);
 
 const semitones: Record<string, number> = {
   C: 0,
@@ -142,9 +80,71 @@ let ctx: AudioContext | undefined,
   musicBus: GainNode,
   fxBus: GainNode,
   noise: AudioBuffer;
-let scene: Scene | undefined;
-let playing:
-  { scene: Scene; step: number; next: number; out: GainNode } | undefined;
+let wanted: LoopId | undefined;
+type Loop = {
+  id: LoopId;
+  out: GainNode;
+  /** Bản tạm đang chạy theo từng bước; file thật chạy bằng `source`. */
+  track?: Track;
+  source?: AudioBufferSourceNode;
+  step: number;
+  next: number;
+};
+let playing: Loop | undefined;
+/** Nhạc hiệu đang vang: nhạc nền chờ cho đến khi hết. */
+let theme: { id: ThemeId; out: GainNode; until: number } | undefined;
+let ducked = false;
+/** Khi đổi trạng thái, nhạc nền mới chờ một nhịp để nhường nhạc hiệu (nếu có). */
+let holdUntil = 0;
+
+/** Âm thanh thực sự dùng được: có file, có bản tạm, hoặc bản thay thế. */
+function resolve(id: SoundId): SoundId | undefined {
+  for (let at: SoundId | undefined = id, i = 0; at && i < 4; i++) {
+    if (files[sounds[at].file] || sounds[at].temp) return at;
+    at = sounds[at].fallback;
+  }
+  return undefined;
+}
+// Chỉ tải mỗi file một lần. Nhạc nền giải mã khi cần rồi thả ra vì tốn bộ nhớ.
+const bytes = new Map<string, Promise<ArrayBuffer>>(),
+  decoded = new Map<SoundId, Promise<AudioBuffer | undefined>>();
+function load(id: SoundId): Promise<AudioBuffer | undefined> {
+  const url = files[sounds[id].file];
+  if (!url || !ctx) return Promise.resolve(undefined);
+  const ready = decoded.get(id);
+  if (ready) return ready;
+  let raw = bytes.get(url);
+  if (!raw) {
+    raw = fetch(url).then((res) => {
+      if (!res.ok) throw Error(url + " " + res.status);
+      return res.arrayBuffer();
+    });
+    bytes.set(url, raw);
+  }
+  const buffer = raw
+    .then((data) => ctx!.decodeAudioData(data.slice(0)))
+    .catch(() => {
+      // File lỗi hoặc mất mạng: dùng bản tạm, không làm gián đoạn game.
+      console.warn("Không phát được file âm thanh: " + sounds[id].file);
+      delete files[sounds[id].file];
+      return undefined;
+    });
+  if (sounds[id].mode === "once") decoded.set(id, buffer);
+  return buffer;
+}
+/** Báo âm thanh vừa phát, để theo dõi và kiểm thử. */
+const announce = (id: SoundId) =>
+  window.dispatchEvent(new CustomEvent("se:sound", { detail: id }));
+const curve = (volume: number) => volume ** 1.5;
+/** Nối một file đã giải mã vào `out`. */
+function start(buffer: AudioBuffer, out: AudioNode, at: number, loop = false) {
+  const source = ctx!.createBufferSource();
+  source.buffer = buffer;
+  source.loop = loop;
+  source.connect(out);
+  source.start(at);
+  return source;
+}
 
 function tone(
   out: AudioNode,
@@ -193,11 +193,11 @@ function hiss(
   source.start(at, Math.random() * 0.5, length + 0.02);
 }
 
-function playStep(name: Scene, step: number, at: number, out: AudioNode) {
-  const track = tracks[name],
-    bar = Math.floor(step / 16) % track.chords.length,
+function playStep(track: Track, step: number, at: number, out: AudioNode) {
+  const bar = Math.floor(step / 16) % track.chords.length,
     beat = step % 16,
-    unit = 15 / track.bpm;
+    unit = 15 / track.bpm,
+    heavy = !!track.heavy;
   const notes = chord(track.chords[bar]);
   if (beat % 2 === 0) {
     const note = track.lead[bar].split(" ")[beat / 2];
@@ -206,11 +206,11 @@ function playStep(name: Scene, step: number, at: number, out: AudioNode) {
         out,
         at,
         hz(midi(note)),
-        unit * (name === "station" ? 7 : 3),
+        unit * track.leadLength,
         track.leadLevel,
         track.leadWave,
         undefined,
-        name === "boss" ? 2400 : undefined,
+        heavy ? 2400 : undefined,
       );
   }
   if (track.bass.includes(beat))
@@ -218,11 +218,11 @@ function playStep(name: Scene, step: number, at: number, out: AudioNode) {
       out,
       at,
       hz(36 + notes[0]),
-      unit * (name === "boss" ? 1.8 : 3.5),
-      name === "boss" ? 0.24 : 0.28,
-      name === "boss" ? "sawtooth" : "triangle",
+      unit * (heavy ? 1.8 : 3.5),
+      heavy ? 0.24 : 0.28,
+      heavy ? "sawtooth" : "triangle",
       undefined,
-      name === "boss" ? 620 : undefined,
+      heavy ? 620 : undefined,
     );
   if (track.arp.includes(beat))
     tone(
@@ -230,57 +230,107 @@ function playStep(name: Scene, step: number, at: number, out: AudioNode) {
       at,
       hz(60 + notes[(beat >> 1) % 3]),
       unit * 2,
-      name === "home" ? 0.07 : 0.055,
+      track.arpLevel ?? 0.06,
     );
   if (beat === 0)
     for (const note of notes)
       tone(out, at, hz(48 + note), unit * 15, 0.045, "sine");
   if (track.kick.includes(beat))
-    tone(out, at, 125, 0.16, name === "boss" ? 0.5 : 0.28, "sine", 42);
+    tone(out, at, 125, 0.16, heavy ? 0.5 : 0.28, "sine", 42);
   if (track.snare.includes(beat))
-    hiss(out, at, 0.13, name === "boss" ? 0.2 : 0.09, "bandpass", 1900);
+    hiss(out, at, 0.13, heavy ? 0.2 : 0.09, "bandpass", 1900);
   if (track.hat.includes(beat))
-    hiss(out, at, 0.04, name === "boss" ? 0.07 : 0.035, "highpass", 7000);
+    hiss(out, at, 0.04, heavy ? 0.07 : 0.035, "highpass", 7000);
+}
+function playPhrase(
+  { notes, wave, level, cutoff }: Phrase,
+  out: AudioNode,
+  at: number,
+) {
+  for (const [note, delay, length] of notes)
+    tone(
+      out,
+      at + delay,
+      hz(midi(note)),
+      length,
+      level,
+      wave,
+      undefined,
+      cutoff,
+    );
+  return Math.max(...notes.map(([, delay, length]) => delay + length));
 }
 
-function stopTrack() {
+/** Tắt dần rồi giải phóng một nhánh âm thanh. */
+function release(out: GainNode, source?: AudioScheduledSourceNode) {
+  out.gain.cancelScheduledValues(ctx!.currentTime);
+  out.gain.setTargetAtTime(0, ctx!.currentTime, 0.15);
+  setTimeout(() => {
+    source?.stop();
+    out.disconnect();
+  }, 1200);
+}
+function stopLoop() {
   if (!playing || !ctx) return;
-  const { out } = playing;
-  out.gain.cancelScheduledValues(ctx.currentTime);
-  out.gain.setTargetAtTime(0, ctx.currentTime, 0.15);
-  setTimeout(() => out.disconnect(), 2500);
+  release(playing.out, playing.source);
   playing = undefined;
+}
+const loopGain = (id: LoopId) => curve(sounds[id].volume * (ducked ? 0.5 : 1));
+function startLoop(id: LoopId) {
+  const real = resolve(id);
+  const out = ctx!.createGain();
+  out.gain.setValueAtTime(0.0001, ctx!.currentTime);
+  out.gain.linearRampToValueAtTime(loopGain(id), ctx!.currentTime + 0.5);
+  out.connect(musicBus);
+  const loop: Loop = { id, out, step: 0, next: ctx!.currentTime + 0.12 };
+  playing = loop;
+  announce(id);
+  if (!real) return;
+  const temp = sounds[real].temp,
+    fallback = () => {
+      if (temp && "track" in temp) loop.track = temp.track;
+      loop.next = ctx!.currentTime + 0.05;
+    };
+  if (!files[sounds[real].file]) return fallback();
+  void load(real).then((buffer) => {
+    if (playing !== loop) return;
+    if (buffer) loop.source = start(buffer, out, ctx!.currentTime, true);
+    else fallback();
+  });
 }
 function pump() {
   if (ctx?.state !== "running") return;
-  const wanted = settings.music ? scene : undefined;
-  if (playing && playing.scene !== wanted) stopTrack();
-  if (!wanted) return;
-  if (!playing) {
-    const out = ctx.createGain();
-    out.gain.setValueAtTime(0.0001, ctx.currentTime);
-    out.gain.linearRampToValueAtTime(1, ctx.currentTime + 0.5);
-    out.connect(musicBus);
-    playing = { scene: wanted, step: 0, next: ctx.currentTime + 0.12, out };
+  if (theme && ctx.currentTime >= theme.until) {
+    theme.out.disconnect();
+    theme = undefined;
   }
+  const next = settings.music && !theme ? wanted : undefined;
+  if (playing && playing.id !== next) stopLoop();
+  if (!next) return;
+  if (!playing) {
+    if (ctx.currentTime < holdUntil) return;
+    startLoop(next);
+  }
+  const loop = playing!;
+  if (!loop.track) return;
   // Hidden tabs run timers about once a second, so schedule further ahead.
   const until = ctx.currentTime + (document.hidden ? 1.6 : 0.3);
-  if (playing.next < ctx.currentTime) playing.next = ctx.currentTime + 0.05;
-  while (playing.next < until) {
-    playStep(wanted, playing.step++, playing.next, playing.out);
-    playing.next += 15 / tracks[wanted].bpm;
+  if (loop.next < ctx.currentTime) loop.next = ctx.currentTime + 0.05;
+  while (loop.next < until) {
+    playStep(loop.track, loop.step++, loop.next, loop.out);
+    loop.next += 15 / loop.track.bpm;
   }
 }
 
 function levels() {
   if (!ctx) return;
   musicBus.gain.setTargetAtTime(
-    (settings.musicVolume / 100) ** 1.5,
+    curve(settings.musicVolume / 100),
     ctx.currentTime,
     0.03,
   );
   fxBus.gain.setTargetAtTime(
-    (settings.fxVolume / 100) ** 1.5,
+    curve(settings.fxVolume / 100),
     ctx.currentTime,
     0.03,
   );
@@ -304,6 +354,9 @@ function unlock() {
     levels();
     ctx.onstatechange = pump;
     setInterval(pump, 100);
+    if (settings.fx)
+      for (const id of Object.keys(sounds) as SoundId[])
+        if (sounds[id].mode === "once") void load(id);
   }
   // Pupils' phones stay quiet when the page is in the background.
   if (ctx.state !== "running" && !(document.hidden && place === "play"))
@@ -311,10 +364,91 @@ function unlock() {
 }
 const ready = () => settings.fx && ctx?.state === "running";
 
-export function setScene(next: Scene) {
-  scene = next;
-  document.documentElement.dataset.music = next;
+/** Nhạc nền cho trạng thái hiện tại; gọi lại cùng trạng thái không phát lại từ đầu. */
+export function setMusic(id: LoopId) {
+  if (wanted === id) return;
+  wanted = id;
+  ducked = false;
+  holdUntil = ctx ? ctx.currentTime + 0.3 : 0;
+  document.documentElement.dataset.music = id;
+  // Nhạc hiệu của trạng thái trước không còn phù hợp.
+  if (theme && ctx) {
+    release(theme.out);
+    theme = undefined;
+  }
   pump();
+}
+/** Giảm nhẹ nhạc nền để nghe rõ tiếng đếm ngược. */
+export function duck(on: boolean) {
+  if (ducked === on) return;
+  ducked = on;
+  if (playing && ctx)
+    playing.out.gain.setTargetAtTime(
+      loopGain(playing.id),
+      ctx.currentTime,
+      0.1,
+    );
+}
+/** Nhạc hiệu phát một lần rồi trả lại nhạc nền. Máy học sinh chỉ nghe khi tự bật nhạc. */
+export function playTheme(id: ThemeId, delay = 0) {
+  const real = resolve(id),
+    bus = settings.music
+      ? musicBus
+      : settings.fx && place !== "play"
+        ? fxBus
+        : undefined;
+  if (!real || !bus || ctx?.state !== "running") return;
+  if (theme) release(theme.out);
+  stopLoop();
+  const out = ctx.createGain();
+  out.gain.value = curve(sounds[real].volume);
+  out.connect(bus);
+  const at = ctx.currentTime + delay + 0.05;
+  const current = { id, out, until: at + 6 };
+  theme = current;
+  announce(id);
+  const temp = sounds[real].temp;
+  void load(real).then((buffer) => {
+    if (theme !== current) return;
+    if (buffer) {
+      const from = Math.max(at, ctx!.currentTime);
+      start(buffer, out, from);
+      current.until = from + buffer.duration + 0.2;
+    } else if (temp && "phrase" in temp)
+      current.until = at + playPhrase(temp.phrase, out, at) + 0.25;
+    else current.until = 0;
+  });
+}
+const voices = new Map<EffectId, GainNode>();
+/** Hiệu ứng ngắn. `amount` là số đốt hoặc số em gây sát thương. */
+export function playEffect(id: EffectId, amount = 1, delay = 0) {
+  const real = resolve(id);
+  if (!real || !ready()) return;
+  announce(id);
+  const asked = ctx!.currentTime,
+    temp = sounds[real].temp,
+    out = ctx!.createGain();
+  out.gain.value = curve(sounds[real].volume);
+  out.connect(fxBus);
+  voices.get(id)?.disconnect();
+  voices.set(id, out);
+  const synth = () => {
+    if (temp && "phrase" in temp) playPhrase(temp.phrase, out, asked + delay);
+    else if (temp && "effect" in temp)
+      ({ grow, hit })[temp.effect](out, asked + delay, amount);
+  };
+  if (!files[sounds[real].file]) return synth();
+  void load(real).then((buffer) => {
+    if (voices.get(id) !== out) return;
+    if (!buffer) synth();
+    // Tải quá chậm thì bỏ qua, tránh kêu lệch với hình.
+    else if (ctx!.currentTime - asked < 0.6)
+      start(buffer, out, Math.max(asked + delay, ctx!.currentTime));
+  });
+}
+export function stopEffect(id: EffectId) {
+  voices.get(id)?.disconnect();
+  voices.delete(id);
 }
 let clickedAt = 0;
 function click() {
@@ -325,79 +459,22 @@ function click() {
   tone(fxBus, at, 1250, 0.05, 0.3, "triangle", 620);
   hiss(fxBus, at, 0.018, 0.2, "highpass", 3500);
 }
-let grownAt = 0,
-  growIndex = 0;
-/** A snake gained segments: a rising "pop" for each one, up to four. */
-export function playGrow(segments: number) {
-  const now = performance.now();
-  // Many snakes often grow together; climb in pitch instead of piling up.
-  if (!ready() || now - grownAt < 90) return;
-  growIndex = now - grownAt < 900 ? (growIndex + 1) % 5 : 0;
-  grownAt = now;
+/** A rising "pop" for each new segment, up to four. */
+function grow(out: AudioNode, at: number, segments: number) {
   const scale = [0, 4, 7, 12, 16];
   for (let i = 0; i < Math.min(4, Math.max(1, segments)); i++) {
-    const pitch = hz(72 + growIndex * 2 + scale[i]);
-    tone(
-      fxBus,
-      ctx!.currentTime + i * 0.085,
-      pitch * 0.75,
-      0.17,
-      0.38,
-      "triangle",
-      pitch,
-    );
+    const pitch = hz(72 + scale[i]);
+    tone(out, at + i * 0.085, pitch * 0.75, 0.17, 0.38, "triangle", pitch);
   }
 }
-/** The Boss lost HP; the delay matches the lunge animation. */
-export function playBossHit(attackers: number) {
-  if (!ready()) return;
-  const at = ctx!.currentTime + 0.34;
+/** The Boss lost HP: one thud per attacker, up to three. */
+function hit(out: AudioNode, at: number, attackers: number) {
   for (let i = 0; i < Math.min(3, attackers); i++) {
     const t = at + i * 0.13;
-    tone(fxBus, t, 210 - i * 25, 0.3, 0.75, "sine", 45);
-    tone(fxBus, t, 520, 0.16, 0.2, "sawtooth", 90, 1500);
-    hiss(fxBus, t, 0.16, 0.45, "bandpass", 900);
+    tone(out, t, 210 - i * 25, 0.3, 0.75, "sine", 45);
+    tone(out, t, 520, 0.16, 0.2, "sawtooth", 90, 1500);
+    hiss(out, t, 0.16, 0.45, "bandpass", 900);
   }
-}
-/** Fanfare when the Boss is beaten, a soft falling phrase when it survives. */
-export function playResult(won: boolean) {
-  if (!ready()) return;
-  const at = ctx!.currentTime + 0.95;
-  const phrase: [string, number, number][] = won
-    ? [
-        ["G4", 0, 0.16],
-        ["C5", 0.15, 0.16],
-        ["E5", 0.3, 0.16],
-        ["G5", 0.45, 0.4],
-        ["E5", 0.78, 0.18],
-        ["G5", 0.95, 1.1],
-        ["C6", 0.95, 1.1],
-        ["E5", 0.95, 1.1],
-      ]
-    : [
-        ["E4", 0, 0.42],
-        ["D#4", 0.4, 0.42],
-        ["D4", 0.8, 0.42],
-        ["C#4", 1.2, 1.1],
-      ];
-  for (const [note, delay, length] of phrase)
-    tone(
-      fxBus,
-      at + delay,
-      hz(midi(note)),
-      length,
-      won ? 0.26 : 0.34,
-      won ? "square" : "triangle",
-      undefined,
-      won ? 2600 : undefined,
-    );
-  // Leave room for the phrase, then bring the music back.
-  musicBus.gain.setTargetAtTime(0, at - 0.3, 0.12);
-  musicBus.gain.setTargetAtTime(
-    (settings.musicVolume / 100) ** 1.5,
-    at + 2.4,
-    0.4,
-  );
 }
 
 const panel = document.createElement("details");

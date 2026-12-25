@@ -1,0 +1,367 @@
+/* Short game effects. Nothing here takes clicks or changes the layout. */
+#fx-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  pointer-events: none;
+}
+.fx-segments {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  transform: translate(-50%, -50%);
+  animation: fx-rise 0.95s ease-out forwards;
+}
+.fx-segments b {
+  padding: 6px 18px;
+  border-radius: 999px;
+  background: var(--well);
+  color: var(--gold-text);
+  font-size: clamp(24px, 6vw, 38px);
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow: 0 0 26px #ffe57873;
+}
+.fx-segments.loss b {
+  color: var(--bad-text);
+  box-shadow: none;
+}
+.fx-segments span {
+  display: flex;
+}
+.fx-segments i {
+  width: 20px;
+  height: 20px;
+  margin-left: -4px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--green);
+  animation: fx-pop 0.35s 0.08s backwards;
+}
+.fx-segments i:nth-child(2) {
+  animation-delay: 0.18s;
+}
+.fx-segments i:nth-child(n + 3) {
+  animation-delay: 0.28s;
+}
+.fx-segments.loss i {
+  background: var(--rose);
+  animation: fx-vanish 0.6s 0.1s forwards;
+}
+.fx-segments em {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  color: var(--gold-text);
+  font-size: 18px;
+  font-style: normal;
+  animation: fx-star 0.8s ease-out forwards;
+}
+@keyframes fx-rise {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -20%) scale(0.6);
+  }
+  22% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.08);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -115%);
+  }
+}
+@keyframes fx-pop {
+  from {
+    transform: scale(0);
+  }
+  70% {
+    transform: scale(1.35);
+  }
+}
+@keyframes fx-vanish {
+  to {
+    opacity: 0;
+    transform: translateY(14px) scale(0.2);
+  }
+}
+@keyframes fx-star {
+  from {
+    opacity: 1;
+    transform: rotate(var(--a)) translateX(24px) scale(0.5);
+  }
+  to {
+    opacity: 0;
+    transform: rotate(var(--a)) translateX(104px) scale(1.2);
+  }
+}
+/* The pupil's own snake and segment counter. */
+#self .self-length {
+  display: inline-block;
+}
+#self[data-change] .self-length {
+  animation: fx-count 0.8s;
+}
+#self[data-change="gain"] svg {
+  animation: fx-glow 0.8s;
+}
+#self[data-change="loss"] .self-length {
+  color: var(--bad-text);
+}
+@keyframes fx-count {
+  30% {
+    color: var(--gold-text);
+    transform: scale(1.5);
+  }
+}
+@keyframes fx-glow {
+  40% {
+    filter: drop-shadow(0 0 12px #ffe578);
+    transform: scale(1.12);
+  }
+}
+/* Names under the shared arena. */
+.arena-legend article {
+  position: relative;
+}
+.arena-legend article[data-change]::after {
+  content: attr(data-change);
+  position: absolute;
+  right: 10px;
+  top: 0;
+  color: var(--gold-text);
+  font-size: 20px;
+  font-weight: 900;
+  animation: fx-tag 0.95s ease-out forwards;
+}
+.arena-legend article[data-changed="loss"]::after {
+  color: var(--bad-text);
+}
+.arena-legend article[data-changed="gain"] {
+  box-shadow: 0 0 14px #ffe57880;
+}
+@keyframes fx-tag {
+  30% {
+    opacity: 1;
+    transform: translateY(-14px) scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-26px);
+  }
+}
+/* Last five seconds of a Boss question: calm pulse, no flashing. */
+#quiz #clock.final {
+  padding: 2px 14px;
+  border-radius: 12px;
+  background: var(--red);
+  color: var(--text);
+  font-size: 36px;
+  animation: fx-clock 1s ease-in-out infinite;
+}
+@keyframes fx-clock {
+  50% {
+    transform: scale(1.1);
+  }
+}
+/* Boss arrives. */
+.battle {
+  position: relative;
+}
+[data-show="boss-intro"] .battle {
+  box-shadow: 0 0 0 3px var(--accent);
+}
+[data-show="boss-intro"] .battle::before {
+  content: "⚠ BOSS XUẤT HIỆN";
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  z-index: 1;
+  padding: 6px 18px;
+  border-radius: 999px;
+  background: var(--well);
+  color: var(--accent);
+  font-size: clamp(16px, 2.4vw, 26px);
+  font-weight: 900;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: fx-banner 2.1s ease-out forwards;
+}
+[data-show="boss-intro"] .battle .meter div {
+  animation: fx-fill 1.1s ease-out;
+}
+[data-show="boss-intro"] .battle .float {
+  animation: fx-arrive 1.1s ease-out;
+}
+@keyframes fx-banner {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.7);
+  }
+  15%,
+  75% {
+    opacity: 1;
+    transform: translateX(-50%);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%);
+  }
+}
+@keyframes fx-fill {
+  from {
+    width: 0;
+  }
+}
+@keyframes fx-arrive {
+  from {
+    opacity: 0;
+    transform: translateX(80px) scale(1.5);
+  }
+}
+.damage-pop {
+  fill: #ffe578;
+  stroke: #0a0f2b;
+  stroke-width: 5px;
+  paint-order: stroke;
+  font-size: 30px;
+  font-weight: 900;
+  text-anchor: middle;
+  opacity: 0;
+  animation: fx-damage 1.1s 0.34s ease-out;
+}
+@keyframes fx-damage {
+  15%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-34px);
+  }
+}
+/* Station result: the Boss falls, then the trophy appears. */
+.ceremony-heading > .boss-finale {
+  position: relative;
+  flex: none;
+  width: clamp(96px, 13vw, 160px);
+  text-align: center;
+}
+.boss-finale svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.boss-finale .boss-falls {
+  animation: fx-fall 1.3s 0.34s ease-in forwards;
+}
+.boss-finale > b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  animation: fx-trophy 0.6s 1.5s backwards;
+}
+@keyframes fx-fall {
+  12% {
+    transform: translateX(-9px);
+  }
+  24% {
+    transform: translateX(9px);
+  }
+  36% {
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(46px) rotate(38deg) scale(0.5);
+  }
+}
+@keyframes fx-trophy {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  70% {
+    transform: scale(1.2);
+  }
+}
+[data-show="victory"] .ceremony-badge.warrior:not(.missed) {
+  animation: fx-award 1.2s 1.6s 2;
+}
+[data-show="defeat"] .station-ceremony {
+  animation: fx-soft 0.8s ease-out;
+}
+@keyframes fx-award {
+  50% {
+    transform: scale(1.03);
+    box-shadow: 0 0 34px #ffdb6999;
+  }
+}
+@keyframes fx-soft {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+/* End of the game: Vua rắn. */
+.final-king .crown {
+  display: inline-block;
+}
+[data-show="awards"] .final-king {
+  animation: fx-award 1.4s 0.3s 3;
+}
+[data-show="awards"] .final-king .crown {
+  animation: fx-crown 1.1s ease-out;
+}
+@keyframes fx-crown {
+  0% {
+    opacity: 0;
+    transform: translateY(-90px) rotate(-24deg) scale(1.8);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(6px) rotate(8deg);
+  }
+}
+.fx-confetti i {
+  position: absolute;
+  top: -16px;
+  width: 9px;
+  height: 15px;
+  border-radius: 2px;
+  animation: fx-confetti 2.3s ease-in forwards;
+}
+@keyframes fx-confetti {
+  to {
+    opacity: 0.2;
+    transform: translate(calc(var(--turn) * 16px), 105vh)
+      rotate(calc(var(--turn) * 170deg));
+  }
+}
+@media (max-width: 600px) {
+  #quiz #clock.final {
+    font-size: 30px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #fx-layer *,
+  #self *,
+  #quiz #clock.final,
+  .station-ceremony,
+  .station-ceremony *,
+  .final-king,
+  .final-king * {
+    animation-duration: 0.01s !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+  }
+  .fx-segments {
+    animation: none;
+  }
+}

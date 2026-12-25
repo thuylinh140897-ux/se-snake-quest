@@ -1,0 +1,186 @@
+/* Teacher review: question first, model answer second, pupils' answers third. */
+.review-card {
+  margin: 14px 0;
+}
+/* While reviewing, the question comes before the arena. */
+.room.live.host[data-station-phase="review"] .board:has(#quiz),
+.room.live.host[data-station-phase="scored"] .board:has(#quiz) {
+  display: flex;
+  flex-direction: column;
+}
+main.host.room[data-station-phase="review"] #quiz,
+main.host.room[data-station-phase="scored"] #quiz {
+  order: -1;
+}
+/* The room bar already shows the station, so the question can sit higher. */
+.room.live.host:is([data-station-phase="review"], [data-station-phase="scored"])
+  #quiz
+  .station-top {
+  display: none;
+}
+.review-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.review-head small {
+  color: var(--gold-text);
+}
+.review-status {
+  padding: 4px 12px;
+  border-radius: 20px;
+  background: var(--tint);
+  color: var(--muted);
+  font-size: 13px;
+}
+#quiz .review-question h3 {
+  margin: 14px 0;
+  font-size: clamp(22px, 2.7vw, 42px);
+  font-weight: 850;
+  line-height: 1.35;
+  white-space: pre-line;
+}
+#quiz .review-question img {
+  width: min(820px, 100%);
+  max-height: 60vh;
+  object-fit: contain;
+}
+#quiz .review-question .choices :is(label, b, span),
+.review-question .answer-part,
+.review-question .answer-read-options {
+  font-size: clamp(17px, 1.7vw, 25px);
+}
+.review-answer {
+  margin: 18px 0;
+  padding: 14px 20px;
+  border-left: 6px solid var(--green);
+  border-radius: 14px;
+  background: #44ebaa17;
+}
+.review-answer small {
+  color: var(--good-text);
+}
+.review-answer p {
+  margin: 6px 0 0;
+  font-size: clamp(19px, 2.1vw, 32px);
+  font-weight: 800;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.review-students > small {
+  color: var(--muted);
+}
+.review-row {
+  display: grid;
+  grid-template-columns: minmax(90px, 170px) minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 10px 0 10px 12px;
+  border-top: 1px solid var(--hair);
+  border-left: 3px solid transparent;
+  font-size: 16px;
+}
+.review-row p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.review-mark {
+  color: var(--muted);
+  font-size: 14px;
+}
+.review-row[data-state="right"] .review-mark {
+  color: var(--good-text);
+}
+.review-row[data-state="wrong"] .review-mark {
+  color: var(--bad-text);
+}
+.review-row[data-state="pending"] {
+  border-left-color: var(--gold);
+}
+.review-row[data-state="pending"] .review-mark {
+  color: var(--gold-text);
+}
+.review-row .grading {
+  display: flex;
+  gap: 6px;
+}
+#quiz .review-row button {
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+.review-row .grading [aria-pressed="true"] {
+  color: var(--edge);
+  background: var(--green);
+}
+.review-row .grading [data-correct="false"][aria-pressed="true"] {
+  color: var(--edge);
+  background: var(--rose);
+}
+.review-preview {
+  color: var(--gold-text);
+  font-size: 15px;
+}
+.review-adjust {
+  margin-top: 10px;
+  font-size: 13px;
+}
+.review-adjust > summary {
+  color: var(--muted);
+  cursor: pointer;
+}
+.station-reveal small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.review-actions {
+  display: flex;
+  gap: 12px;
+  padding: 14px 0 0;
+}
+#quiz .review-actions button {
+  margin: 0;
+  padding: 14px 18px;
+}
+#quiz .review-actions .quiet {
+  width: auto;
+}
+.review-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#quiz .review-steps button {
+  width: auto;
+  margin: 0;
+  padding: 7px 13px;
+  font-size: 13px;
+  background: var(--tint);
+  color: var(--muted);
+}
+#quiz .review-steps [aria-current="true"] {
+  background: var(--lilac);
+  color: var(--edge);
+}
+#quiz .review-steps .needs-grade {
+  box-shadow: 0 0 0 2px #ffcb58;
+}
+@media (max-width: 650px) {
+  .review-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .review-row p {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .review-row .grading {
+    grid-column: 1/-1;
+  }
+}

@@ -1,6 +1,6 @@
 .library {
   display: block;
-  color: #f5f7ff;
+  color: var(--text);
   padding-top: 10px;
 }
 .library [hidden],
@@ -54,7 +54,7 @@ dialog.library:not([open]) {
   width: 100%;
 }
 .library .templates {
-  background: linear-gradient(115deg, #272c66, #342c77);
+  background: linear-gradient(115deg, var(--raised), var(--raised));
   padding: 32px;
 }
 .library .templates .bar {
@@ -72,33 +72,33 @@ dialog.library:not([open]) {
   margin-bottom: 0;
 }
 .library button {
-  box-shadow: none;
+  box-shadow: 0 3px 0 var(--edge);
   width: auto;
   padding: 10px 15px;
   font-size: 14px;
   margin: 0;
-  border: 1px solid #4b5488;
-  color: #ebedff;
-  background: #30396b;
-  border-radius: 11px;
+  border: 2px solid var(--edge);
+  color: var(--text);
+  background: var(--raised);
+  border-radius: 12px;
 }
 .library button:disabled {
   opacity: 0.36;
 }
 .library .primary,
 .library .selected {
-  background: #4beebc;
-  color: #0e2330;
-  border-color: transparent;
+  background: var(--green);
+  color: white;
 }
 .library .danger {
-  color: #ffaabb;
+  box-shadow: none;
+  color: var(--bad-text);
   background: transparent;
   border-color: transparent;
 }
 .library .violet {
-  background: #cabbff;
-  color: #24204a;
+  background: var(--lilac);
+  color: var(--edge);
 }
 .library .thin {
   background: transparent;
@@ -115,15 +115,15 @@ dialog.library:not([open]) {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  background: linear-gradient(100deg, #272e62, #2a255b);
+  background: linear-gradient(100deg, var(--raised), var(--raised));
 }
 .library #gameName {
   font-size: 22px;
   font-weight: 800;
   max-width: 510px;
   margin: 0;
-  border-color: #5f65a3;
-  background: #191f49;
+  border-color: var(--line);
+  background: var(--raised);
 }
 .library .tabs button {
   flex: 1;
@@ -136,12 +136,12 @@ dialog.library:not([open]) {
 }
 .library .row {
   padding: 15px 0;
-  border-top: 1px solid #323b6d;
+  border-top: 1px solid var(--line);
   gap: 16px;
 }
 .library .index {
   font-size: 18px;
-  color: #9ba9e3;
+  color: var(--muted);
   font-weight: 900;
 }
 .library .desc {
@@ -150,7 +150,7 @@ dialog.library:not([open]) {
   overflow-wrap: anywhere;
 }
 .library .desc > div {
-  color: #bbbee3;
+  color: var(--muted);
   font-size: 13px;
   margin-bottom: 5px;
 }
@@ -159,13 +159,13 @@ dialog.library:not([open]) {
   text-transform: uppercase;
 }
 .library .challenge {
-  color: #ffcf55;
+  color: var(--gold-text);
 }
 .library .boss {
-  color: #ff9db4;
+  color: var(--bad-text);
 }
 .library .recovery {
-  color: #bca6ff;
+  color: var(--muted);
 }
 .library .actions {
   gap: 6px;
@@ -177,8 +177,8 @@ dialog.library:not([open]) {
   margin: 8px 0 16px;
 }
 dialog.library {
-  background: #171d42;
-  border: 1px solid #575f9e;
+  background: var(--raised);
+  border: 1px solid var(--line);
   border-radius: 22px;
   width: min(960px, 96vw);
   padding: 0;
@@ -210,10 +210,10 @@ dialog.library .bar {
 }
 .library textarea {
   width: 100%;
-  background: #0f1535;
-  color: white;
+  background: var(--well);
+  color: var(--text);
   font: inherit;
-  border: 1px solid #535886;
+  border: 1px solid var(--line);
   border-radius: 12px;
   margin-top: 6px;
   resize: vertical;
@@ -253,8 +253,8 @@ dialog.library .bar {
 .library #phone {
   overflow-wrap: anywhere;
   padding: 16px;
-  background: #101637;
-  border: 4px solid #464f81;
+  background: var(--well);
+  border: 4px solid var(--line);
   border-radius: 22px;
   margin-top: 12px;
 }
@@ -262,7 +262,7 @@ dialog.library .bar {
   max-width: 100%;
 }
 .library #phone .opt {
-  background: #252e5a;
+  background: var(--raised);
   margin: 9px 0;
   border-radius: 12px;
   padding: 12px;
@@ -279,12 +279,12 @@ dialog.library .bar {
 .library footer {
   position: sticky;
   bottom: 0;
-  background: #171d42;
+  background: var(--raised);
   padding: 15px 0 8px;
   justify-content: space-between;
 }
 .library footer span {
-  color: #ffb5bd;
+  color: var(--bad-text);
   max-width: 65%;
 }
 .library.preview .fields,

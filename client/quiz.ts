@@ -1,15 +1,18 @@
 import {
   stations,
+  type GameEvent,
   type QuizView,
   type Player,
-  type Feedback,
 } from "../shared.ts";
+import { resolveBoss } from "../boss.ts";
+import { reviewCard, signed, studentRow } from "./review.ts";
 import type { Socket } from "socket.io-client";
-import { scene, settings, penaltySummary } from "./battle.ts";
-import { playBossHit, playResult } from "./audio.ts";
+import { finale, scene, settings, penaltySummary } from "./battle.ts";
+import { countdown, setupEffects } from "./effects.ts";
 import { summaryHTML, bindSummary } from "./summary.ts";
 import { mapHTML, bindMap } from "./map.ts";
 import { studyButton } from "./study.ts";
+import { endButton } from "./room.ts";
 import {
   answerFields,
   readAnswer,
@@ -25,11 +28,6 @@ import {
 } from "./station.ts";
 const safe = (s: string) =>
   s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-const labels: Feedback = {
-  answer: "Đáp án",
-  explanation: "Giải thích",
-  focus: "Kiến thức trọng tâm",
-};
 const names = {
   choice: "Chọn một đáp án",
   boolean: "Đúng / Sai",
@@ -42,6 +40,12 @@ const names = {
   ordering: "Sắp xếp thứ tự",
   blanks: "Điền chỗ trống",
 };
+const solution = (q: QuizView) =>
+  q.feedback?.answer
+    ? '<div class="solution"><b>Đáp án chuẩn</b> · ' +
+      safe(formatAnswer(q.feedback.answer)) +
+      "</div>"
+    : "";
 export function setupQuiz(
   socket: Socket,
   role: string,
@@ -99,25 +103,155 @@ export function setupQuiz(
     if (host && current?.stationTask?.phase === "working")
       sendAction({ op: "station:close" }, current);
   });
+  let edge = 0;
   function tick() {
-    if (current?.stationTask) return tickStation(current, offset);
+    if (!current) return;
+    if (current.stationTask) return tickStation(current, offset);
     const node = document.querySelector<HTMLElement>("#clock");
-    if (!current || !node) return;
-    const left = Math.max(
-      0,
-      Math.ceil(
-        (current.expired
-          ? 0
-          : current.end
-            ? Math.min(current.duration, current.end - Date.now() - offset)
-            : current.duration) / 1000,
-      ),
-    );
+    const ms = current.expired
+        ? 0
+        : current.end
+          ? Math.min(current.duration, current.end - Date.now() - offset)
+          : current.duration,
+      left = Math.max(0, Math.ceil(ms / 1000));
+    // Vài giây cuối, đổi số đúng lúc sang giây mới để tiếng đếm đều nhịp.
+    clearTimeout(edge);
+    if (current.battle && current.step === "open" && ms > 0 && ms < 6500)
+      edge = window.setTimeout(tick, (ms % 1000) + 8);
+    countdown(current, left, node);
+    if (!node) return;
     const fmt = (n: number) => String(n).padStart(2, "0");
     node.textContent = fmt(Math.floor(left / 60)) + ":" + fmt(left % 60);
     node.classList.toggle("urgent", left <= 60);
   }
   setInterval(tick, 250);
+  setupEffects(player, () => me);
+  // Sự kiện hiệu ứng (âm thanh, hoạt ảnh nghe "se:effect"); mỗi id chỉ báo một lần.
+  const seen = new Set<string>();
+  socket.on("game:event", (event: GameEvent) => {
+    if (seen.has(event.id)) return;
+    seen.add(event.id);
+    window.dispatchEvent(new CustomEvent("se:effect", { detail: event }));
+  });
+  /** Màn hình duyệt của giáo viên: câu hỏi → đáp án → bài làm → nút xác nhận. */
+  function hostReview(
+    q: QuizView,
+    button: (op: string, label: string, extra?: string) => string,
+  ) {
+    const fight = q.reviewing ? undefined : q.battle,
+      card = q.question!,
+      locked = q.step === "locked",
+      papers = q.papers ?? {},
+      people = players.filter(
+        (p) => !fight?.roster || fight.roster.includes(p.id),
+      );
+    // Tính thử bằng đúng công thức của máy chủ để hiện kết quả dự kiến.
+    let preview: ReturnType<typeof resolveBoss>["battle"] | undefined;
+    if (fight && locked)
+      try {
+        const floor = fight.floor ?? 1;
+        preview = resolveBoss(
+          fight,
+          papers,
+          Object.fromEntries(
+            (fight.roster ?? people.map((p) => p.id)).map((id) => [
+              id,
+              players.find((p) => p.id === id)?.length ?? floor,
+            ]),
+          ),
+          q.index === q.total - 1,
+        ).battle;
+      } catch {}
+    const grading = (p: Player) => {
+      const a = papers[p.id];
+      return a
+        ? '<div class="grading">' +
+            [true, false]
+              .map((v) =>
+                button(
+                  "grade",
+                  v ? "✓ Đúng" : "✕ Sai",
+                  `data-id="${p.id}" data-correct="${v}" aria-pressed="${a.correct === v}"`,
+                ),
+              )
+              .join("") +
+            "</div>"
+        : "";
+    };
+    const effect = (p: Player) => {
+      const a = papers[p.id];
+      if (!a || a.exempt || a.correct === null) return "";
+      if (!fight) return locked || q.reviewing ? "" : signed(a.points);
+      const note = locked ? "dự kiến " : "";
+      if (a.correct) return `${note}gây ${fight.rules.damage} sát thương`;
+      return (
+        note + signed(locked ? -(preview?.last?.losses[p.id] ?? 0) : a.points)
+      );
+    };
+    const manual = !fight
+      ? !(q.step === "result" && q.reviewing)
+      : locked &&
+        Object.values(papers).some(
+          (a) => a.correct === null || !!a.assessments?.length,
+        );
+    const adjust = fight
+      ? `<details class="review-adjust"><summary>Điều chỉnh đặc biệt</summary>${people
+          .map((p) => {
+            const exempt = !!(
+              papers[p.id]?.exempt || fight.exemptIds?.includes(p.id)
+            );
+            return studentRow(
+              p.name,
+              papers[p.id],
+              "",
+              (locked && !manual && !exempt ? grading(p) : "") +
+                button(
+                  "technical",
+                  exempt ? "✓ Đã miễn phạt" : "Miễn phạt kỹ thuật",
+                  `data-id="${p.id}" aria-pressed="${exempt}"${exempt ? " disabled" : ""}`,
+                ),
+            );
+          })
+          .join("")}</details>`
+      : "";
+    const hits = preview?.last?.attackers.length ?? 0;
+    return reviewCard({
+      label: fight
+        ? `${q.stationTitle ?? stations[q.station]} · Câu hỏi Boss ${q.index - q.personal + 1}/${q.total - q.personal} · ${names[card.kind]}`
+        : `${q.topic} · ${names[card.kind]}`,
+      status: q.pending
+        ? q.pending + " bài chờ giáo viên chấm"
+        : locked
+          ? (q.expired ? "Hết giờ · " : "") + "Chờ giáo viên xác nhận"
+          : "Đã xác nhận",
+      prompt: card,
+      answer: q.feedback?.answer,
+      rows: people
+        .map((p) =>
+          studentRow(p.name, papers[p.id], effect(p), manual ? grading(p) : ""),
+        )
+        .join(""),
+      after:
+        (preview
+          ? `<p class="review-preview">Dự kiến: ${hits} × ${fight!.rules.damage} = ${hits * fight!.rules.damage} sát thương · Boss còn ${preview.hp}/${fight!.initialHp ?? fight!.rules.hp} HP. Chỉ áp dụng sau khi cô xác nhận.</p>`
+          : "") + adjust,
+      actions: locked
+        ? button(
+            "publish",
+            fight ? "✓ Xác nhận kết quả" : "Công bố kết quả",
+            q.pending ? "disabled" : "",
+          )
+        : !fight && q.feedback?.answer
+          ? button(
+              "show",
+              q.shown.includes("answer")
+                ? "Ẩn đáp án với lớp"
+                : "Hiện đáp án cho lớp",
+              'data-field="answer" class="quiet"',
+            )
+          : "",
+    });
+  }
   socket.on("quiz", (q: QuizView) => {
     const root = document.querySelector<HTMLElement>("#quiz");
     if (!root) return;
@@ -251,53 +385,32 @@ export function setupQuiz(
         ? ""
         : '<time id="clock"></time>') +
       "</div>";
-    if (strike) {
-      if (fight?.last?.attackers.length)
-        playBossHit(fight.last.attackers.length);
-      if (q.stationResult) playResult(q.stationResult.won);
-    }
-    if (fight && !q.stationResult) html += scene(q, players, strike);
+    // Khi giáo viên đang duyệt câu Boss, câu hỏi và đáp án được ưu tiên trên cùng.
+    if (fight && !q.stationResult && !(host && q.step === "locked"))
+      html += scene(q, players, strike);
     if (q.stationResult && !q.reviewing) {
       const ceremony = q.stationResult;
-      const winnerNames = (kind: "warrior" | "king") =>
-        ceremony.players
-          .filter((p) => p[kind])
-          .map((p) => safe(p.name))
-          .join(", ");
-      html += `<section class="station-ceremony ${ceremony.won ? "won" : "lost"}" aria-label="Vinh danh ${safe(ceremony.title)}"><div class="ceremony-heading"><span aria-hidden="true">${ceremony.won ? "🏆" : "💔"}</span><div><small>KẾT QUẢ TRẠM</small><h2>${ceremony.won ? "Đã tiêu diệt được Boss!" : "Chưa tiêu diệt được Boss"}</h2><p>${safe(ceremony.title)} · ${ceremony.won ? "Chiến thắng! Cả đội đã đánh bại Boss." : (fight ? "Boss còn " + fight.hp + " HP. " : "") + "Cùng ôn lại để lần sau hạ được Boss nhé!"}</p></div></div><div class="ceremony-badges"><article class="ceremony-badge warrior ${ceremony.won ? "" : "missed"}"><span aria-hidden="true">⚔️</span><h3>${safe(q.award ?? "Dũng sĩ " + ceremony.title)}</h3><p>${winnerNames("warrior") || (ceremony.won ? "Chưa có học sinh được vinh danh" : "Chưa đạt được")}</p><small>${ceremony.won ? "Đóng góp sát thương và cùng đội đánh bại Boss" : "Cần tiêu diệt Boss để nhận danh hiệu này"}</small></article><article class="ceremony-badge king"><span aria-hidden="true">👑</span><h3>Vua rắn ${safe(ceremony.title)}</h3><p>${winnerNames("king") || "Chưa có học sinh được vinh danh"}</p><small>Rắn còn nhiều đốt nhất khi kết thúc trạm · Đồng hạng cùng nhận danh hiệu</small></article></div><h3>Bảng xếp hạng của trạm</h3><div class="ceremony-ranking" role="table" aria-label="Xếp hạng trạm"><div class="ceremony-rank-head" role="row"><span role="columnheader">Hạng</span><span role="columnheader">Học sinh</span><span role="columnheader">Sát thương</span><span role="columnheader">Đốt còn lại</span></div>${ceremony.players.map((p) => `<div data-defeated="${fight?.defeated?.includes(p.id) ?? false}" class="ceremony-rank-row ${p.id === me ? "mine" : ""}" role="row"><b role="cell">${p.rank}</b><span role="cell">${safe(p.name)}${p.id === me ? " (em)" : ""}${p.warrior ? " ⚔️" : ""}${p.king ? " 👑" : ""}${fight?.defeated?.includes(p.id) ? '<small class="ceremony-defeated">✕ Bị hạ · Trở lại ở trạm sau</small>' : ""}</span><span role="cell">${p.damage}</span><b role="cell">${p.length}</b></div>`).join("")}</div><p class="ceremony-saved">Danh hiệu và thành tích trạm được lưu trong phiên chơi này. Số đốt được giữ khi chơi tiếp sang trạm mới.</p>${host ? studyButton() : ""}`;
+      const winners = ceremony.players
+        .filter((p) => p.warrior)
+        .map((p) => safe(p.name))
+        .join(", ");
+      html += `<section class="station-ceremony ${ceremony.won ? "won" : "lost"}" aria-label="Vinh danh ${safe(ceremony.title)}"><div class="ceremony-heading">${strike && ceremony.won ? finale(q) : `<span aria-hidden="true">${ceremony.won ? "🏆" : "🛡️"}</span>`}<div><small>KẾT QUẢ TRẠM</small>${ceremony.won ? '<div class="party-title">CHIẾN THẮNG!</div>' : ""}<h2>${ceremony.won ? "Đã tiêu diệt được Boss!" : "Chưa tiêu diệt được Boss"}</h2><p>${safe(ceremony.title)} · ${ceremony.won ? "Chiến thắng! Cả đội đã đánh bại Boss." : (fight ? "Boss còn " + fight.hp + " HP. " : "") + "Cả lớp vẫn còn cơ hội ở trạm tiếp theo. Cố lên nhé!"}</p>${ceremony.won && fight?.last?.bonus ? `<span class="ceremony-prize">Thưởng +${fight.last.bonus} đốt mỗi em</span>` : ""}</div></div><div class="ceremony-badges"><article class="ceremony-badge warrior ${ceremony.won ? "" : "missed"}"><span aria-hidden="true">⚔️</span><h3>${safe(q.award ?? "Dũng sĩ " + ceremony.title)}</h3><p>${winners || (ceremony.won ? "Chưa có học sinh được vinh danh" : "Chưa đạt được")}</p><small>${ceremony.won ? "Đóng góp sát thương và cùng đội đánh bại Boss" : "Cần tiêu diệt Boss để nhận danh hiệu này"}</small></article></div><h3>Bảng xếp hạng của trạm</h3><div class="ceremony-ranking" role="table" aria-label="Xếp hạng trạm"><div class="ceremony-rank-head" role="row"><span role="columnheader">Hạng</span><span role="columnheader">Học sinh</span><span role="columnheader">Sát thương</span><span role="columnheader">Đốt còn lại</span></div>${ceremony.players.map((p) => `<div data-defeated="${fight?.defeated?.includes(p.id) ?? false}" class="ceremony-rank-row ${p.id === me ? "mine" : ""}" role="row"><b role="cell">${p.rank}</b><span role="cell">${safe(p.name)}${p.id === me ? " (em)" : ""}${p.warrior ? " ⚔️" : ""}${fight?.defeated?.includes(p.id) ? '<small class="ceremony-defeated">✕ Bị hạ · Trở lại ở trạm sau</small>' : ""}</span><span role="cell">${p.damage}</span><b role="cell">${p.length}</b></div>`).join("")}</div><p class="ceremony-saved">Danh hiệu và thành tích trạm được lưu trong phiên chơi này. Số đốt được giữ khi chơi tiếp sang trạm mới.</p>${host ? studyButton() : ""}`;
       if (host) {
-        html +=
-          '<div class="ceremony-actions">' +
-          button(
-            q.mapMode ? "map:home" : "advance",
-            q.mapMode
-              ? "Về bản đồ trạm"
-              : q.station === (q.stationCount ?? 3) - 1
-                ? "Xem tổng kết"
-                : "Tiếp tục trạm kế tiếp",
-          );
-        if (q.mapMode || q.station < (q.stationCount ?? 3) - 1)
-          html += button("finish-stations", "Khép lại buổi chơi");
-        html += "</div>";
+        html += '<div class="ceremony-actions">';
+        if (q.mapMode) html += button("map:home", "Về bản đồ trạm");
+        else if (q.station < (q.stationCount ?? 3) - 1)
+          html += button("advance", "Tiếp tục trạm kế tiếp");
+        html += endButton() + "</div>";
       } else
         html +=
-          '<p class="ceremony-wait">Chờ cô trở về bản đồ để chọn trạm tiếp theo hoặc tổng kết buổi học.</p>';
+          '<p class="ceremony-wait">Chờ cô chọn trạm tiếp theo hoặc kết thúc game.</p>';
       if (q.feedback && q.shown.length) {
         html +=
           '<details class="ceremony-final-answer"><summary>Ôn lại câu Boss cuối</summary><p>' +
           safe(q.question?.text ?? "") +
-          "</p>";
-        for (const k of q.shown) {
-          const value = q.feedback[k];
-          if (value)
-            html +=
-              '<div class="solution"><b>' +
-              labels[k] +
-              "</b> · " +
-              safe(k === "answer" ? formatAnswer(value) : value) +
-              "</div>";
-        }
-        html += "</details>";
+          "</p>" +
+          solution(q) +
+          "</details>";
       }
       html += "</section>";
     } else if (q.step === "done") {
@@ -317,7 +430,7 @@ export function setupQuiz(
       if (q.reviewing)
         html +=
           "<p>Ôn lại câu đã sai hoặc bỏ lỡ. Kết quả được lưu riêng, độ dài rắn giữ nguyên.</p>";
-      else if (fight) {
+      else if (fight && !(host && review)) {
         const r = fight.rules;
         html +=
           '<div class="qmeta">Đúng gây ' +
@@ -331,7 +444,7 @@ export function setupQuiz(
           " giây/câu</div>";
         if (q.expired)
           html += '<p class="warn">Hết giờ câu Boss. Đã khóa nhận bài.</p>';
-        if (host && (q.step === "open" || q.step === "result")) {
+        if (host && q.step === "open") {
           html +=
             '<details class="technical-roster"><summary>Hỗ trợ học sinh gặp lỗi kỹ thuật</summary><p class="boss-caption">Chọn học sinh không nộp được vì lỗi kết nối để miễn phạt câu này.</p>';
           for (const p of players.filter(
@@ -375,8 +488,26 @@ export function setupQuiz(
             "Mở câu " + (fight ? q.index - q.personal + 1 : q.index + 1),
           );
       }
-      if (card) {
-        html += "<h3>" + safe(card.text) + "</h3>";
+      if (card && host && review) html += hostReview(q, button);
+      else if (card) {
+        html +=
+          '<section class="question-card ' +
+          (fighting ? "q-boss" : q.recovery ? "q-recovery" : "q-common") +
+          '"><div class="qmeta"><span>' +
+          names[card.kind] +
+          " · " +
+          (result ? "Đã công bố" : review ? "Đã khóa" : "Đang nhận bài") +
+          "</span>" +
+          (player
+            ? ""
+            : '<span><span id="received">' +
+              q.count +
+              "</span>/" +
+              (fight?.roster ?? players).length +
+              " đã nộp</span>") +
+          "</div><h3>" +
+          safe(card.text) +
+          "</h3>";
         if (host && q.suggested)
           html += "<small>Gợi ý " + q.suggested + " giây</small>";
         if (card.image)
@@ -393,30 +524,23 @@ export function setupQuiz(
               ? "Em đã đúng tất cả câu chung. Câu này chỉ để ôn tập."
               : "Chỉ thưởng nếu sai hoặc bỏ lỡ ít nhất 1 câu chung tại trạm này.") +
             "</p>";
-        const active = player && q.step === "open" && !q.mine;
-        html +=
-          '<div class="qmeta">' +
-          names[card.kind] +
-          " · " +
-          (result ? "Đã công bố" : review ? "Đã khóa" : "Đang nhận bài") +
-          (player
-            ? ""
-            : ' · <span id="received">' +
-              q.count +
-              "</span>/" +
-              players.length +
-              " đã nộp") +
-          "</div>";
+        const active = player && q.step === "open" && !q.mine && !q.waiting;
         if (active) html += '<form id="response">';
         html += answerFields(card, active);
         if (active) html += "<button>Nộp bài</button></form>";
-        if (player) {
+        if (player && q.waiting)
+          html +=
+            '<p class="paper">Em xem cả lớp đánh Boss nhé. Em chơi từ trạm tiếp theo.</p>';
+        else if (player) {
           if (q.mine)
             html +=
               '<p class="paper">Đã nộp · ' +
               safe(formatAnswer(q.mine.value)) +
               "</p>";
           else if (review) html += "<p>Em chưa nộp bài.</p>";
+          if (fight && q.step === "locked")
+            html +=
+              "<p>Giáo viên đang duyệt đáp án. Kết quả hiện sau khi cô xác nhận.</p>";
           if (result && fight && q.mine)
             html +=
               "<h3>" +
@@ -438,83 +562,8 @@ export function setupQuiz(
         }
         if (host && q.step === "open")
           html += button("lock", "Khóa nhận đáp án");
-        if (host && review && !(result && fight)) {
-          html += "<h4>Chấm bài · " + q.pending + " bài chờ</h4>";
-          for (const p of players) {
-            const a = q.papers?.[p.id];
-            html +=
-              '<div class="paper"><b>' +
-              safe(p.name) +
-              "</b> · " +
-              (a ? safe(formatAnswer(a.value)) : "Chưa nộp");
-            if (a)
-              html +=
-                (a.exempt
-                  ? '<p class="technical-exempt">Miễn phạt kỹ thuật</p>'
-                  : "") +
-                '<div class="grading">' +
-                [true, false]
-                  .map((v) =>
-                    button(
-                      "grade",
-                      v ? "Đúng" : "Sai",
-                      'data-id="' +
-                        p.id +
-                        '" data-correct="' +
-                        v +
-                        '" aria-pressed="' +
-                        (a.correct === v) +
-                        '"',
-                    ),
-                  )
-                  .join("") +
-                (fight
-                  ? button(
-                      "technical",
-                      a.exempt ? "✓ Đã miễn phạt" : "Miễn phạt kỹ thuật",
-                      'data-id="' + p.id + '"' + (a.exempt ? " disabled" : ""),
-                    )
-                  : "") +
-                "</div>";
-            else if (fight)
-              html += button(
-                "technical",
-                "Miễn phạt kỹ thuật",
-                'data-id="' + p.id + '"',
-              );
-            html += "</div>";
-          }
-          if (!result)
-            html += button(
-              "publish",
-              fight ? "Chốt đòn đánh" : "Công bố kết quả",
-              q.pending ? "disabled" : "",
-            );
-        }
-        if (q.feedback && review) {
-          if (host)
-            html +=
-              "<h4>" +
-              (result ? "Đáp án và lời giải" : "Đáp án và tiêu chí chấm") +
-              "</h4>";
-          for (const k of Object.keys(labels) as (keyof Feedback)[]) {
-            const value = q.feedback[k];
-            if (value)
-              html +=
-                '<div class="solution"><b>' +
-                labels[k] +
-                "</b> · " +
-                safe(k === "answer" ? formatAnswer(value) : value) +
-                (host && result
-                  ? button(
-                      "show",
-                      q.shown.includes(k) ? "Ẩn" : "Hiện",
-                      'data-field="' + k + '"',
-                    )
-                  : "") +
-                "</div>";
-          }
-        }
+        if (result) html += solution(q);
+        html += "</section>";
       }
       if (
         host &&
@@ -564,6 +613,11 @@ export function setupQuiz(
       (b) =>
         (b.onclick = () => {
           const { op, id, correct, field } = b.dataset;
+          // Bấm liên tục chỉ gửi một lần; nút mở lại nếu máy chủ từ chối.
+          if (op === "publish") {
+            b.disabled = true;
+            return sendAction({ op }, current ?? q, () => (b.disabled = false));
+          }
           send({ op, id, correct: correct === "true", field });
         }),
     );

@@ -1,0 +1,113 @@
+/* The teacher can always reach "Kết thúc game" at the top right. */
+body.teaching header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding: 12px 14px;
+  flex-wrap: wrap;
+  border-radius: 0 0 16px 16px;
+  background: var(--well);
+}
+.end-open,
+.sheet .end-confirm {
+  width: auto;
+  margin: 0;
+  background: var(--rose);
+  color: var(--edge);
+  box-shadow: 0 3px var(--edge);
+}
+.end-open {
+  padding: 8px 14px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.end-open[hidden],
+.game-over .invite-open {
+  display: none;
+}
+.invite-open {
+  width: auto;
+  margin: 0;
+  padding: 9px 13px;
+  font-size: 14px;
+}
+.sheet.invite {
+  width: min(420px, 94vw);
+  text-align: center;
+}
+.invite-code {
+  display: block;
+  font: bold 40px monospace;
+  color: var(--gold-text);
+}
+.sheet.end-game {
+  width: min(560px, 94vw);
+}
+.invite-url {
+  overflow-wrap: anywhere;
+}
+.end-warning {
+  color: var(--gold-text);
+}
+.end-error {
+  color: var(--bad-text);
+}
+.end-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.end-actions button {
+  flex: 1 1 200px;
+  margin: 0;
+}
+.segment-choice {
+  display: flex;
+  gap: 18px;
+}
+.segment-choice label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.segment-choice input {
+  width: auto;
+  margin: 0;
+}
+.rejoin {
+  background: var(--lilac);
+}
+.station-gain {
+  margin: 8px 0;
+  font-weight: 700;
+  color: var(--gold-text);
+}
+.station-option .station-reward {
+  color: var(--gold-text);
+}
+/* On phones the card is a two-column grid: only the icon sits on the left. */
+.station-option > :not(.station-option-icon) {
+  grid-column: 2;
+}
+.final-king {
+  padding: 18px;
+  border: 2px solid var(--gold);
+  border-radius: 18px;
+  text-align: center;
+}
+.final-king h3 {
+  margin: 0;
+  color: var(--gold-text);
+}
+.final-king p {
+  margin: 6px 0 0;
+  font-size: 22px;
+  font-weight: 800;
+}
+@media (max-width: 480px) {
+  .end-open {
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+}

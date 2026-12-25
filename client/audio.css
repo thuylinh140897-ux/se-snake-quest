@@ -9,8 +9,8 @@ header #role {
   margin: 0;
   padding: 8px 12px;
   border-radius: 12px;
-  background: #2c365f;
-  color: #dce3ff;
+  background: var(--raised);
+  color: var(--text);
   font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
@@ -26,9 +26,9 @@ header #role {
   z-index: 30;
   width: min(250px, 86vw);
   padding: 14px 16px;
-  border: 1px solid #535e92;
+  border: 1px solid var(--line);
   border-radius: 16px;
-  background: #171f45;
+  background: var(--raised);
   box-shadow: 0 12px 30px #050817c0;
 }
 .sound label {

@@ -45,14 +45,15 @@ export function configure(config: Config, save: (c: Config) => void) {
   };
   const d = modal(
     "Cấu hình trận đấu",
-    `<div class="grid4">${number("initial", "Đốt ban đầu", config.initial, 1, 100)}${stations.map((s, i) => number("m" + i, s + " · phút", config.minutes[i], 1, 120)).join("")}</div><h3>Điểm cá nhân</h3><p>Nhập số đốt thưởng và số đốt phạt từ 0 đến 20. Bỏ trống bài làm không mất đốt.</p>
+    `<div class="grid4">${number("initial", "Đốt ban đầu", config.initial, 1, 100)}${stations.map((s, i) => number("m" + i, s + " · phút", config.minutes[i], 1, 120)).join("")}</div><h3>Điểm cá nhân</h3><p>Nhập số đốt thưởng và số đốt phạt từ 0 đến 20. Bỏ trống bài làm không mất đốt. Câu phục hồi luôn thưởng theo số đốt đang có: 0 đốt +3, 1–2 đốt +2, từ 3 đốt +1.</p>
  ${Object.entries(config.points)
+   .filter(([k]) => k !== "recovery")
    .map(
      ([k, p]) =>
        `<div class="scoreline"><b>${roles[k as keyof typeof roles]}</b>${number(k + "0", "Đúng · cộng", p[0], 0, 20)}${number(k + "1", "Sai · trừ", p[1], 0, 20)}</div>`,
    )
    .join("")}
- <details><summary>Cài đặt Boss từng trạm (nâng cao)</summary><p>HP tự động được tính theo số học sinh và kết quả trước Boss, rồi khóa khi bắt đầu trận. Lần sai thứ 1, 2, 3 mất tương ứng 1×, 2×, 3× mức phạt đầu tiên, mặc định tổng 6 đốt. Sai đủ 3 lần bị hạ, trở lại ở trạm tiếp theo với số đốt còn lại. Thân tối thiểu 1 đốt.</p>${stations.map((s, i) => `<h4>${s}</h4>${select(i + "autoHP", "Cách tính HP", { 1: "Tự động theo kết quả của lớp", 0: "Đặt HP thủ công" }, config.boss[i].autoHP === false ? 0 : 1)}<div class="grid5">${(Object.keys(bounds) as (keyof typeof bounds)[]).map((k) => number(i + k, names[k], config.boss[i][k], ...bounds[k])).join("")}</div>`).join("")}</details>`,
+ <details><summary>Cài đặt Boss từng trạm (nâng cao)</summary><p>HP tự động được tính theo số học sinh và kết quả trước Boss, rồi khóa khi bắt đầu trận. Lần sai thứ 1, 2, 3 mất tương ứng 1×, 2×, 3× mức phạt đầu tiên, mặc định tổng 6 đốt. Sai đủ 3 lần bị hạ, trở lại ở trạm tiếp theo với số đốt còn lại. Rắn hết đốt được cấp lại 1 đốt khi bắt đầu trạm mới.</p>${stations.map((s, i) => `<h4>${s}</h4>${select(i + "autoHP", "Cách tính HP", { 1: "Tự động theo kết quả của lớp", 0: "Đặt HP thủ công" }, config.boss[i].autoHP === false ? 0 : 1)}<div class="grid5">${(Object.keys(bounds) as (keyof typeof bounds)[]).map((k) => number(i + k, names[k], config.boss[i][k], ...bounds[k])).join("")}</div>`).join("")}</details>`,
     "Áp dụng",
   );
   const f = d.querySelector("form")!;
@@ -63,7 +64,7 @@ export function configure(config: Config, save: (c: Config) => void) {
     const c = structuredClone(config);
     c.initial = n("initial");
     c.minutes = stations.map((_, i) => n("m" + i));
-    for (const k of Object.keys(c.points) as (keyof Config["points"])[])
+    for (const k of ["common", "challenge"] as const)
       c.points[k] = [n(k + "0"), n(k + "1")];
     c.boss.forEach((b, i) => {
       for (const k of Object.keys(bounds) as (keyof typeof bounds)[])

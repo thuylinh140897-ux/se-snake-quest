@@ -1,10 +1,13 @@
 import { colors, type Player, type State } from "../shared.ts";
-import { playGrow } from "./audio.ts";
+import { playEffect } from "./audio.ts";
 
 const tau = 2 * Math.PI;
 const world = { width: 1000, height: 560 };
+const display = '"Baloo 2", Arial';
 type Point = { x: number; y: number; distance: number };
 type Effect = { from: number; to: number; hit: number; heard?: boolean };
+/** Thời gian hiện hiệu ứng thêm hoặc bớt đốt (ms). */
+const burst = 600;
 type Swimmer = {
   fallenAt?: number;
   id: string;
@@ -95,6 +98,7 @@ export class Arena {
   private ctx?: CanvasRenderingContext2D;
   private frame = 0;
   private epoch?: number;
+  private practice = false;
   private width = 0;
   private height = 0;
   private resize = new ResizeObserver((entries) => {
@@ -121,6 +125,7 @@ export class Arena {
 
   update(state: State, _host: boolean) {
     const now = performance.now();
+    this.practice = state.practice;
     this.epoch ??= now - (state.now - (state.started ?? state.now));
     const canvas = document.querySelector<HTMLCanvasElement>("#shared-arena");
     if (!canvas) return;
@@ -144,7 +149,7 @@ export class Arena {
           color,
           pattern,
           queue: [],
-          target: Math.max(1, player.length),
+          target: Math.max(0, player.length),
           offset: (seed(player.id) % 1000) * 2,
           speed: 0.088 + (seed(player.id) % 7) * 0.003,
           online: player.online,
@@ -155,13 +160,17 @@ export class Arena {
         snake.online = player.online;
         snake.color = color;
         snake.pattern = pattern;
-        const target = Math.max(1, player.length);
+        const target = Math.max(0, player.length);
         if (snake.target !== target) {
-          const start = Math.max(now, (snake.queue.at(-1)?.hit ?? -460) + 460);
+          const start = Math.max(
+            now,
+            (snake.queue.at(-1)?.hit ?? -burst) + burst,
+          );
           snake.queue.push({
             from: snake.target,
             to: target,
-            hit: start + (target > snake.target ? 950 : 0),
+            // Trong game đốt mới hiện ngay; phòng thử cho rắn ăn mồi trước.
+            hit: start + (state.practice && target > snake.target ? 950 : 0),
           });
           snake.target = target;
         }
@@ -198,12 +207,14 @@ export class Arena {
         pointAt(b, (b.fallenAt ?? time) * b.speed + b.offset).y,
     );
     for (const snake of snakes) {
-      while (snake.queue.length && now > snake.queue[0].hit + 460)
+      while (snake.queue.length && now > snake.queue[0].hit + burst)
         snake.queue.shift();
       const effect = snake.queue[0];
       if (effect && !effect.heard && now >= effect.hit) {
         effect.heard = true;
-        if (effect.to > effect.from) playGrow(effect.to - effect.from);
+        // Trong game, tiếng tăng đốt đi theo sự kiện của máy chủ (effects.ts).
+        if (this.practice && effect.to > effect.from)
+          playEffect("segment-gain", effect.to - effect.from);
       }
       const eating = !!effect && now < effect.hit && effect.to > effect.from;
       const length = effect
@@ -245,24 +256,25 @@ export class Arena {
 
   private paintGround(c: CanvasRenderingContext2D, time: number) {
     const gradient = c.createRadialGradient(500, 270, 40, 500, 270, 620);
-    gradient.addColorStop(0, "#163d55");
-    gradient.addColorStop(1, "#091730");
+    gradient.addColorStop(0, "#5b45ff");
+    gradient.addColorStop(1, "#2b179c");
     c.fillStyle = gradient;
-    c.fillRect(0, 0, world.width, world.height);
-    c.strokeStyle = "#74b4c213";
-    c.lineWidth = 1;
+    // Tô cả phần thừa hai bên khi khung rộng hơn tỉ lệ sân.
+    c.fillRect(-2000, -1200, 5000, 3000);
+    c.strokeStyle = "#ffffff12";
+    c.lineWidth = 2;
     c.beginPath();
-    for (let x = 20; x < world.width; x += 40) {
-      c.moveTo(x, 0);
-      c.lineTo(x, world.height);
+    for (let x = -1980; x < 3000; x += 40) {
+      c.moveTo(x, -200);
+      c.lineTo(x, 760);
     }
-    for (let y = 20; y < world.height; y += 40) {
-      c.moveTo(0, y);
-      c.lineTo(world.width, y);
+    for (let y = -180; y < 760; y += 40) {
+      c.moveTo(-2000, y);
+      c.lineTo(3000, y);
     }
     c.stroke();
     for (let i = 0; i < 18; i++) {
-      c.fillStyle = `rgba(117,255,201,${0.08 + (Math.sin(time / 900 + i) + 1) * 0.06})`;
+      c.fillStyle = `rgba(255,229,42,${0.12 + (Math.sin(time / 900 + i) + 1) * 0.06})`;
       c.beginPath();
       c.arc(
         40 + ((i * 193) % 920),
@@ -273,11 +285,8 @@ export class Arena {
       );
       c.fill();
     }
-    c.strokeStyle = "#62e6c92e";
-    c.lineWidth = 4;
-    c.strokeRect(10, 10, world.width - 20, world.height - 20);
-    c.fillStyle = "#a5e3dc35";
-    c.font = "900 17px Arial";
+    c.fillStyle = "#ffffff45";
+    c.font = "800 20px " + display;
     c.textAlign = "center";
     c.fillText("SE SNAKE QUEST", world.width / 2, 42);
   }
@@ -295,7 +304,7 @@ function paintSnake(
   const head = pointAt(snake, distance),
     next = pointAt(snake, distance + 1);
   const gap = Math.min(20, (snake.perimeter * 0.8) / Math.max(1, length));
-  const radius = Math.min(12, gap * 0.6);
+  const size = Math.min(12, gap * 0.6);
   const segment = (i: number) => pointAt(snake, distance - 14 - i * gap);
   const eating = !!effect && effect.to > effect.from && now < effect.hit;
   function dot(x: number, y: number, size: number, fill: string) {
@@ -325,12 +334,19 @@ function paintSnake(
   }
   c.save();
   c.globalAlpha = snake.fallenAt !== undefined ? 0.4 : snake.online ? 1 : 0.65;
+  const grown = effect && now >= effect.hit ? (now - effect.hit) / burst : 1;
   for (let i = length; i >= 1; i--) {
     const p = segment(i - 0.5);
-    dot(p.x, p.y + 4, radius + 2, "#030c2377");
-    dot(p.x, p.y, radius + 1.7, "#061527");
+    // Đốt mới phồng lên rồi về cỡ bình thường.
+    const radius =
+      size *
+      (effect && i > effect.from && grown < 1
+        ? Math.min(1, grown * 3) + 0.45 * Math.sin(Math.PI * grown)
+        : 1);
+    dot(p.x, p.y + 5, radius + 2, "#1a0c5c88");
+    dot(p.x, p.y, radius + 3, "#292041");
     dot(p.x, p.y, radius, snake.color);
-    dot(p.x, p.y + radius * 0.28, radius * 0.69, "#091e3933");
+    dot(p.x, p.y + radius * 0.28, radius * 0.69, "#29204126");
     c.save();
     c.translate(p.x, p.y);
     c.fillStyle = "#ffffffbb";
@@ -350,38 +366,40 @@ function paintSnake(
   c.save();
   c.translate(head.x, head.y);
   c.rotate(Math.atan2(next.y - head.y, next.x - head.x));
-  c.shadowColor = snake.color;
-  c.shadowBlur = 17;
-  dot(0, 0, 17, snake.color);
-  c.shadowBlur = 0;
+  dot(0, 0, 22, "#292041");
+  dot(0, 0, 19, snake.color);
+  dot(-7, 0, 9, "#ffffff40");
+  // Mắt to và má hồng cho vui mắt.
   for (const side of [-1, 1]) {
-    dot(5, side * 7, 6, "white");
-    dot(7, side * 7, 3.4, "#081a31");
-    dot(8, side * 7 - 1.2, 1.2, "white");
+    dot(13, side * 13, 3.6, "#ff6f91aa");
+    dot(5, side * 9, 8.4, "#292041");
+    dot(5, side * 9, 7, "white");
+    dot(7.5, side * 9, 3.9, "#292041");
+    dot(8.6, side * 9 - 1.3, 1.4, "white");
   }
   if (Math.sin(time / 185) > 0 || eating) {
     c.strokeStyle = "#ff789d";
     c.lineWidth = 2.7;
     c.beginPath();
-    c.moveTo(16, 0);
-    c.lineTo(25, 0);
-    c.lineTo(28, -4);
-    c.moveTo(25, 0);
-    c.lineTo(28, 4);
+    c.moveTo(20, 0);
+    c.lineTo(29, 0);
+    c.lineTo(33, -4);
+    c.moveTo(29, 0);
+    c.lineTo(33, 4);
     c.stroke();
   }
   c.restore();
   c.restore();
   if (effect && now >= effect.hit) {
-    const t = Math.min(1, (now - effect.hit) / 460);
+    const t = Math.min(1, (now - effect.hit) / burst);
     const gain = effect.to > effect.from,
       amount = effect.to - effect.from;
-    const burst = gain ? "#ffe578" : "#ff809d";
+    const tint = gain ? "#ffe578" : "#ff809d";
     c.save();
     c.globalAlpha = 1 - t * t;
     for (let i = 0; i < (gain ? 1 : -amount); i++) {
       const p = gain ? head : segment(effect.from - i);
-      c.strokeStyle = burst;
+      c.strokeStyle = tint;
       c.lineWidth = 3;
       c.beginPath();
       c.arc(p.x, p.y, 14 + t * 25, 0, tau);
@@ -392,15 +410,15 @@ function paintSnake(
           p.x + Math.cos(a) * t * 45,
           p.y + Math.sin(a) * t * 45,
           4 * (1 - t),
-          burst,
+          tint,
         );
       }
     }
-    c.font = "900 25px Arial";
-    c.fillStyle = burst;
+    c.font = "800 30px " + display;
+    c.fillStyle = tint;
     c.textAlign = "center";
     c.fillText(
-      (gain ? "+" : "") + amount + " đốt",
+      (gain ? "+" : "−") + Math.abs(amount) + " ĐỐT",
       head.x,
       head.y - 70 - t * 25,
     );
@@ -415,7 +433,7 @@ function paintLabels(
 ) {
   const used: { x: number; y: number; width: number }[] = [];
   c.save();
-  c.font = "800 18px Arial";
+  c.font = "800 19px " + display;
   for (const snake of snakes) {
     const head = pointAt(
       snake,
@@ -433,7 +451,7 @@ function paintLabels(
       8,
       Math.min(world.width - width - 8, head.x - width / 2),
     );
-    let y = head.y - 58;
+    let y = head.y - 64;
     // Draw labels last and lift nearby names so crossing snakes stay identifiable.
     for (let attempts = 0; attempts < snakes.length; attempts++) {
       if (
@@ -451,12 +469,12 @@ function paintLabels(
     }
     used.push({ x, y, width });
     c.strokeStyle = snake.color;
-    c.lineWidth = 1.5;
+    c.lineWidth = 3;
     c.beginPath();
-    c.moveTo(head.x, head.y - 19);
+    c.moveTo(head.x, head.y - 24);
     c.lineTo(x + width / 2, y + 29);
     c.stroke();
-    c.fillStyle = "#061229ed";
+    c.fillStyle = "#292041f2";
     c.beginPath();
     c.roundRect(x, y, width, 29, 11);
     c.fill();

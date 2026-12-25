@@ -1,4 +1,5 @@
 import {
+  battleOver,
   bounds,
   colors,
   type Player,
@@ -56,7 +57,7 @@ export function scene(q: QuizView, players: Player[], animate: boolean) {
   const b = q.battle!,
     r = b.rules,
     hit = b.last;
-  const done = q.index === q.total - 1 && q.step === "result";
+  const done = battleOver(q.battle, q.index, q.total) && q.step === "result";
   const win = done && b.hp === 0;
   const strike = animate && !!hit;
   const maxHp = b.initialHp ?? r.hp;
@@ -79,7 +80,7 @@ export function scene(q: QuizView, players: Player[], animate: boolean) {
       );
       return `<g class="battle-snake ${dead ? "snake-defeated" : ""}" data-player-id="${p.id}" data-wrong="${mistakes}" transform="translate(0 ${y})" fill="${dead ? "#69718c" : colors[p.skin]}">
  <text x="4" y="5" font-size="16" font-weight="bold">${label}</text>
- ${b.wrongCounts ? `<text class="battle-lives" x="4" y="23" font-size="11" fill="${dead ? "#a8aec3" : "#ff95af"}">${dead ? "✕ Trở lại ở trạm sau" : "Sai " + mistakes + "/3"}</text>` : ""}
+ ${b.wrongCounts ? `<text class="battle-lives" x="4" y="23" font-size="11" fill="${dead ? "#a8aec3" : "#ffd3dd"}">${dead ? "✕ Trở lại ở trạm sau" : "Sai " + mistakes + "/3"}</text>` : ""}
  <g class="snake-figure ${strike && attacks ? "lunge" : strike && lost ? "hurt" : ""}" style="--lift:${90 - y}px">
  ${range({ length: Math.min(5, p.length) }, (_, j) => `<circle cx="${189 - j * 12}" cy="${4 * Math.sin(j * 1.4)}" r="7" stroke="#101430" />`).join("")}
  <circle cx="204" r="12"/>${dead ? '<path d="M202 -7l9 9m0 -9l-9 9" stroke="#e3e6f0" stroke-width="2.5"/>' : '<circle cx="208" cy="-3" r="5" fill="white"/><circle cx="210" cy="-3" r="2.5" fill="#101430"/>'}</g>
@@ -92,6 +93,7 @@ export function scene(q: QuizView, players: Player[], animate: boolean) {
  <svg viewBox="0 0 490 180" role="img" aria-label="${bossName} và đội rắn">
  <g transform="translate(387 90)"><g class="${strike && hit.attackers.length ? "hit" : ""}"><g class="float">${creature(subject)}</g></g></g>
  ${squad}
+ ${strike && hit.before > b.hp ? `<text class="damage-pop" x="387" y="62">−${hit.before - b.hp} HP</text>` : ""}
  ${win && strike ? range({ length: 32 }, (_, j) => `<rect class="confetti" x="${j * 16}" y="-10" width="6" height="11" fill="${colors[j % 6]}" style="animation-delay:${0.6 + (j % 7) * 0.09}s"/>`).join("") : ""}
  </svg>
  ${hit ? `<div class="damage">${hit.before === 0 ? "Đòn kết thúc" : "Sát thương"} · ${hit.attackers.length} × ${r.damage} = ${hit.attackers.length * r.damage}</div>` : ""}
@@ -99,6 +101,12 @@ export function scene(q: QuizView, players: Player[], animate: boolean) {
  </div>
  ${done ? `<h3 class="outcome">${win ? "★ Chiến thắng! Cả đội +" + r.bonus + " đốt mỗi em" : "Chưa hạ được Boss · Còn " + b.hp + " HP"}</h3>` : b.hp === 0 ? "<p>Boss đã hết HP. Hãy hoàn thành các đòn kết thúc!</p>" : ""}`;
 }
+/** Boss đổ xuống rồi hiện cúp, chỉ dùng ngay sau khi giáo viên xác nhận trận thắng. */
+export function finale(q: QuizView) {
+  const hit = q.battle?.last,
+    amount = hit ? hit.before - q.battle!.hp : 0;
+  return `<span class="boss-finale" aria-hidden="true"><svg viewBox="-100 -90 200 180"><g class="boss-falls">${creature(q.stationSubject ?? q.station % 3)}</g>${amount > 0 ? `<text class="damage-pop" x="0" y="-30">−${amount} HP</text>` : ""}</svg><b>🏆</b></span>`;
+}
 export function settings(r: Rules) {
-  return `<form id="battle-settings"><details><summary>Cài đặt Boss (nâng cao)</summary><label>Cách tính HP<select name="autoHP"><option value="1" ${r.autoHP !== false ? "selected" : ""}>Tự động theo kết quả của lớp</option><option value="0" ${r.autoHP === false ? "selected" : ""}>Đặt HP thủ công</option></select></label><div>${(Object.keys(fields) as (keyof typeof bounds)[]).map((k) => `<label>${fields[k]}<input type="number" name="${k}" min="${bounds[k][0]}" max="${bounds[k][1]}" value="${r[k]}" required></label>`).join("")}</div><p>Mất đốt theo lần sai 1×, 2×, 3× mức phạt đầu tiên, mặc định −1, −2, −3. Sai đủ 3 lần bị hạ và trở lại ở trạm sau với số đốt còn lại. Thân luôn giữ tối thiểu 1 đốt.</p><p>HP khóa khi bắt đầu. HP thủ công không vượt tổng sát thương khi cả lớp đúng đủ 3 câu. R bỏ qua câu phục hồi. Bỏ trống bài không mất đốt và không tăng lượt sai.</p></details><button class="primary">Bắt đầu Boss · Mở câu 1</button></form>`;
+  return `<form id="battle-settings"><details><summary>Cài đặt Boss (nâng cao)</summary><label>Cách tính HP<select name="autoHP"><option value="1" ${r.autoHP !== false ? "selected" : ""}>Tự động theo kết quả của lớp</option><option value="0" ${r.autoHP === false ? "selected" : ""}>Đặt HP thủ công</option></select></label><div>${(Object.keys(fields) as (keyof typeof bounds)[]).map((k) => `<label>${fields[k]}<input type="number" name="${k}" min="${bounds[k][0]}" max="${bounds[k][1]}" value="${r[k]}" required></label>`).join("")}</div><p>Mất đốt theo lần sai 1×, 2×, 3× mức phạt đầu tiên, mặc định −1, −2, −3. Sai đủ 3 lần bị hạ và trở lại ở trạm sau với số đốt còn lại. Rắn hết đốt được cấp lại 1 đốt khi bắt đầu trạm mới.</p><p>HP khóa khi bắt đầu. HP thủ công không vượt tổng sát thương khi cả lớp đúng đủ 3 câu. R bỏ qua câu phục hồi. Bỏ trống bài không mất đốt và không tăng lượt sai.</p></details><button class="primary">Bắt đầu Boss · Mở câu 1</button></form>`;
 }

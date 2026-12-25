@@ -64,7 +64,7 @@ function stats(m: Metrics) {
     [m.firstCorrect + "/" + m.firstTotal, "Đúng lần đầu · " + percent(m)],
     [m.wrong, "Câu sai"],
     [m.missed, "Câu bỏ lỡ"],
-    [m.recoveryEarned, "Phục hồi đủ điều kiện"],
+    [m.recoveryEarned, "Phục hồi được thưởng"],
     [m.challengeCorrect + "/" + m.challengeTotal, "Thử thách đúng"],
     [m.bossDamage, "Sát thương Boss"],
     [m.reviewCorrect + "/" + m.reviewTotal, "Đúng trong lượt củng cố"],
@@ -111,7 +111,7 @@ function personal(p: PlayerResult, open = false) {
         "Đúng lần đầu",
         "Sai",
         "Bỏ lỡ",
-        "Phục hồi đủ điều kiện / đúng",
+        "Phục hồi được thưởng / đúng",
         "Thử thách",
         "Sát thương",
         "Đốt thay đổi",
@@ -218,13 +218,15 @@ export function summaryHTML(
       : "Chưa có";
   const wins = report.bosses.filter((b) => b.won).length,
     own = report.players.find((p) => p.id === playerId);
+  const kingSegments = report.players.find((p) =>
+    report.awards.hunter.includes(p.id),
+  )?.length;
   const awards = [
-    ["👑", "Vua săn mồi", report.awards.hunter, "Độ dài cuối cùng cao nhất"],
     [
       "🌱",
       "Bậc thầy tiến bộ",
       report.awards.progress,
-      "Nhiều câu phục hồi đúng và đủ điều kiện nhất",
+      "Nhiều câu phục hồi được thưởng nhất",
     ],
     [
       "🔬",
@@ -253,12 +255,22 @@ export function summaryHTML(
   let html =
     '<div class="results"><div class="finish"><small>SE SNAKE QUEST · HOÀN THÀNH</small><h2>Hành trình khoa học của lớp</h2><p>Mã phòng ' +
     esc(report.code) +
-    ' · Ba trạm kiến thức</p><span class="boss-total">★ ' +
+    " · " +
+    report.bosses.length +
+    ' trạm kiến thức</p><span class="boss-total">★ ' +
     wins +
     "/" +
     report.bosses.length +
     " Boss đã đánh bại</span></div>" +
     (host ? studyButton() : "");
+  html +=
+    '<section class="final-king" aria-label="Vinh danh Vua rắn"><h3><span class="crown">👑</span> Vua rắn</h3><p>' +
+    names(report.awards.hunter) +
+    "</p>" +
+    (kingSegments === undefined
+      ? ""
+      : "<small>" + kingSegments + " đốt khi kết thúc game</small>") +
+    "</section>";
   html +=
     "<h3>Bảng xếp hạng</h3>" +
     table(
@@ -269,6 +281,22 @@ export function summaryHTML(
       "ranking",
     ) +
     '<p class="subheading">Xếp theo độ dài cuối cùng. Cùng độ dài được đồng hạng.</p>';
+  if (report.stationAwards?.length)
+    html +=
+      '<h3>Danh hiệu từng trạm</h3><div class="awards station-awards">' +
+      report.stationAwards
+        .map(
+          (a) =>
+            '<div class="award"><span class="award-icon">⚔️</span><h4>' +
+            esc(a.award) +
+            "</h4><p>" +
+            (a.players.length ? names(a.players) : "Chưa đạt được") +
+            "</p><small>" +
+            esc(a.title) +
+            "</small></div>",
+        )
+        .join("") +
+      "</div>";
   html +=
     '<h3>Danh hiệu của lớp</h3><div class="awards">' +
     awards
@@ -310,7 +338,7 @@ export function summaryHTML(
         ? personal(own, true)
         : report.players.map((p) => personal(p)).join(""));
   html +=
-    '<details class="definitions"><summary>Cách đọc kết quả</summary><p>Đúng lần đầu tính trên các câu gốc, gồm câu chung, thử thách và Boss. Mẫu số gồm cả câu bỏ lỡ. Câu phục hồi và lượt củng cố được thống kê riêng.</p><p>Câu sai và bỏ lỡ tính trên toàn bộ đề gốc, gồm phục hồi. Phục hồi đủ điều kiện là câu phục hồi đúng khi học sinh đã sai hoặc bỏ lỡ câu chung trong trạm. Kết quả này không thay đổi kết quả câu gốc và chưa khẳng định từng câu gốc đã được sửa đúng.</p><p>Sát thương tính đủ cho các đòn kết thúc khi HP Boss đã bằng 0. Đốt thay đổi từng trạm gồm thưởng, phạt và thưởng thắng Boss. Các danh hiệu đồng mức được trao cho tất cả học sinh đạt mức đó.</p></details>';
+    '<details class="definitions"><summary>Cách đọc kết quả</summary><p>Đúng lần đầu tính trên các câu gốc, gồm câu chung, thử thách và Boss. Mẫu số gồm cả câu bỏ lỡ. Câu phục hồi và lượt củng cố được thống kê riêng.</p><p>Câu sai và bỏ lỡ tính trên toàn bộ đề gốc, gồm phục hồi. Mọi học sinh đều được làm câu phục hồi, mức thưởng tùy số đốt lúc bắt đầu câu. Kết quả này không thay đổi kết quả câu gốc và chưa khẳng định từng câu gốc đã được sửa đúng.</p><p>Sát thương tính đủ cho các đòn kết thúc khi HP Boss đã bằng 0. Đốt thay đổi từng trạm gồm thưởng, phạt và thưởng thắng Boss. Các danh hiệu đồng mức được trao cho tất cả học sinh đạt mức đó.</p></details>';
   if (host && report.questions) {
     const weak = report.questions.filter((q) => q.wrong + q.missed > 0);
     html +=
@@ -577,12 +605,18 @@ function reportTables(report: GameReport) {
     rows: [
       ["Danh hiệu", "Học sinh"],
       ...Object.entries(report.awards).flatMap(([k, ids]) =>
-        ids.map((id) => [
+        ids.map((id): string[] => [
           {
-            hunter: "Vua săn mồi",
+            hunter: "Vua rắn",
             progress: "Bậc thầy tiến bộ",
             accuracy: "Nhà khoa học chính xác",
           }[k] || k,
+          report.players.find((p) => p.id === id)?.name || id,
+        ]),
+      ),
+      ...(report.stationAwards ?? []).flatMap((a) =>
+        a.players.map((id) => [
+          a.award + " · " + a.title,
           report.players.find((p) => p.id === id)?.name || id,
         ]),
       ),
@@ -600,7 +634,7 @@ function reportTables(report: GameReport) {
       ],
       [
         "Phục hồi",
-        "Đúng ở câu phục hồi không sửa kết quả câu gốc. Phục hồi đủ điều kiện khi có câu chung sai hoặc bỏ lỡ tại trạm.",
+        "Đúng ở câu phục hồi không sửa kết quả câu gốc. Mức thưởng tùy số đốt lúc bắt đầu câu.",
       ],
       [
         "Củng cố",

@@ -14,7 +14,7 @@
   padding: 8px;
 }
 #quiz {
-  background: #101637;
+  background: var(--well);
   border-radius: 18px;
   margin-bottom: 20px;
   padding: clamp(14px, 2vw, 24px);
@@ -29,13 +29,13 @@
 }
 #clock {
   font: 800 26px monospace;
-  color: #ffcf55;
+  color: var(--gold-text);
   white-space: nowrap;
   flex: none;
 }
 #clock.urgent,
 .warn {
-  color: #ffa5ac;
+  color: var(--bad-text);
 }
 #quiz h3 {
   font-size: clamp(18px, 2vw, 26px);
@@ -68,7 +68,7 @@
 }
 .qmeta {
   font-size: 14px;
-  color: #b1c3f2;
+  color: var(--muted);
 }
 .station-ceremony {
   padding: clamp(4px, 1vw, 16px);
@@ -85,14 +85,14 @@
 .ceremony-heading h2 {
   margin: 5px 0;
   font-size: clamp(26px, 3.2vw, 42px);
-  color: #ffdb69;
+  color: var(--gold-text);
 }
 .station-ceremony.lost .ceremony-heading h2 {
-  color: #ff9aae;
+  color: var(--bad-text);
 }
 .ceremony-heading p {
   margin: 8px 0 0;
-  color: #c8d8ec;
+  color: var(--muted);
 }
 .ceremony-badges {
   display: grid;
@@ -103,8 +103,9 @@
   display: block;
   padding: 20px;
   border-radius: 18px;
-  border: 1px solid #5d708f;
-  background: radial-gradient(ellipse at top, #6e71db2c, transparent), #15223f;
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(ellipse at top, #6e71db2c, transparent), var(--well);
   text-align: center;
   min-width: 0;
 }
@@ -113,27 +114,27 @@
 }
 #quiz .ceremony-badge h3 {
   margin: 12px 0;
-  color: #8bffdb;
+  color: var(--good-text);
   font-size: clamp(18px, 2vw, 25px);
 }
 #quiz .ceremony-badge.king h3 {
-  color: #ffdc6c;
+  color: var(--gold-text);
 }
 .ceremony-badge p {
-  color: white;
+  color: var(--text);
   line-height: 1.5;
   font-weight: 800;
 }
 .ceremony-badge small {
   display: block;
-  color: #afc3de;
+  color: var(--muted);
   line-height: 1.5;
   letter-spacing: 0.5px;
 }
 /* Boss survived: this badge must not read as an award. */
 #quiz .ceremony-badge.missed {
-  border: 2px dashed #4b5266;
-  background: #161b2b;
+  border: 2px dashed var(--line);
+  background: var(--well);
 }
 .ceremony-badge.missed > span {
   position: relative;
@@ -149,8 +150,8 @@
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: #d8455f;
-  color: white;
+  background: var(--red);
+  color: var(--text);
   font:
     900 17px/28px "Segoe UI",
     Arial,
@@ -159,13 +160,13 @@
 }
 #quiz .ceremony-badge.missed h3,
 .ceremony-badge.missed small {
-  color: #8d94a8;
+  color: var(--muted);
 }
 .ceremony-badge.missed p {
-  color: #adb3c3;
+  color: var(--muted);
 }
 .ceremony-ranking {
-  border: 1px solid #3d5572;
+  border: 1px solid var(--line);
   border-radius: 14px;
   overflow: hidden;
 }
@@ -178,40 +179,40 @@
   padding: 14px 16px;
 }
 .ceremony-rank-head {
-  color: #adc8e4;
-  background: #0e1934;
+  color: var(--muted);
+  background: var(--well);
   font-size: 13px;
 }
 .ceremony-rank-row {
-  background: #1b2b48;
-  border-top: 1px solid #344860;
-  color: #f0f5ff;
+  background: var(--raised);
+  border-top: 1px solid var(--line);
+  color: var(--text);
 }
 .ceremony-rank-row.mine {
-  background: #164a49;
+  background: var(--raised);
 }
 .ceremony-defeated {
   display: block;
   margin-top: 4px;
-  color: #b9b3c9;
+  color: var(--muted);
   letter-spacing: 0;
   font-size: 12px;
   font-weight: 500;
 }
 .ceremony-rank-row[data-defeated="true"] > :nth-child(2) {
-  color: #bbb9c7;
+  color: var(--muted);
 }
 .ceremony-rank-row > :nth-child(n + 3),
 .ceremony-rank-head > :nth-child(n + 3) {
   text-align: right;
 }
 .ceremony-rank-row > :last-child {
-  color: #84ffcb;
+  color: var(--good-text);
   font-size: 21px;
 }
 .ceremony-saved,
 .ceremony-wait {
-  color: #bdd0e6;
+  color: var(--muted);
   line-height: 1.6;
 }
 .ceremony-actions {
@@ -224,13 +225,13 @@
   min-width: 0;
 }
 #quiz .ceremony-actions [data-op="finish-stations"] {
-  background: #344765;
-  box-shadow: 0 4px #23334e;
-  color: #ebf4ff;
+  background: var(--raised);
+  box-shadow: 0 4px var(--edge);
+  color: var(--text);
 }
 .ceremony-final-answer {
   margin-top: 20px;
-  border-top: 1px solid #405576;
+  border-top: 1px solid var(--line);
   padding-top: 16px;
 }
 @media (max-width: 600px) {
@@ -260,8 +261,8 @@
 .paper,
 .solution {
   border-radius: 12px;
-  color: white;
-  background: #252e5a;
+  color: var(--text);
+  background: var(--raised);
   margin: 0;
   padding: 12px;
 }
@@ -280,7 +281,7 @@
   width: 18px;
   height: 18px;
   flex-shrink: 0;
-  accent-color: #44ebaa;
+  accent-color: var(--green);
 }
 #response label {
   cursor: pointer;
@@ -296,17 +297,17 @@
 #quiz .grading button,
 #quiz .solution button {
   padding: 7px 14px;
-  background: #424e81;
+  background: var(--raised);
   box-shadow: none;
-  color: white;
+  color: var(--text);
   width: auto;
 }
 #quiz button[aria-pressed="true"] {
-  background: #47efbd;
-  color: #101637;
+  background: var(--green);
+  color: var(--edge);
 }
 #quiz button[data-correct="false"][aria-pressed="true"] {
-  background: #ff97ab;
+  background: var(--rose);
 }
 #quiz .solution button {
   margin: 4px 0 4px 12px;

@@ -10,7 +10,7 @@
       color-mix(in srgb, var(--accent) 18%, transparent),
       transparent 43%
     ),
-    #090f2d;
+    var(--well);
 }
 .monster1 {
   --accent: #44efca;
@@ -27,7 +27,7 @@
 }
 .meter {
   height: 12px;
-  background: #363b62;
+  background: var(--raised);
   border-radius: 8px;
   margin-top: 6px;
   overflow: hidden;
@@ -147,12 +147,12 @@
   }
 }
 .hit {
-  animation: hit 0.15s 0.34s 4;
+  animation: hit 0.2s 0.34s 3;
 }
 @keyframes hit {
   50% {
     transform: translateX(10px) rotate(7deg);
-    filter: brightness(3);
+    filter: brightness(1.6);
   }
 }
 .won .float {
@@ -168,7 +168,7 @@
 }
 .damage,
 .outcome {
-  color: #ffe19a;
+  color: var(--gold-text);
   text-align: center;
   font-weight: 800;
 }
