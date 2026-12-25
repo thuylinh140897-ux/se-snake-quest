@@ -153,6 +153,18 @@
   color: #b5c6e7;
   margin: 0;
 }
+.map-grid .map-station button.map-pick {
+  width: 100%;
+  min-height: 44px;
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #3fe9b9;
+  color: #062b38;
+  font-size: 15px;
+  font-weight: 900;
+  box-shadow: 0 3px 0 #158a7a;
+}
 .map-grid .map-station.completed {
   border-color: #42caab80;
   background: linear-gradient(145deg, #1b4248, #1a2b40);

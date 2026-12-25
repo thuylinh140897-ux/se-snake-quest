@@ -54,7 +54,7 @@ function join() {
  <form><h2>${host ? "Tạo phòng chơi" : "Vào phòng chơi"}</h2>
  ${
    host
-     ? `<label>PIN giáo viên<input name="pin" type="password" required placeholder="Nhập PIN của trung tâm"></label><label>Bộ nội dung<select name="grade"><option value="9">KHTN 9</option><option value="7">KHTN 7</option></select></label><details class="advanced"><summary>Cài đặt nâng cao</summary><p>Bốc một trạm ngẫu nhiên trong bộ câu hỏi. Chơi xong trở về bản đồ để chọn trạm mới.</p><input type="hidden" name="preset" value="default"><fieldset><legend>Thời lượng bộ mẫu (phút)</legend><div class="minutes">${["Vật lí", "Hóa học", "Sinh học"].map((s, i) => "<label>" + s + '<input type="number" required min="1" max="120" name="time' + i + '" value="15"></label>').join("")}</div></fieldset><label class="practice"><input type="checkbox" name="practice"> Thử hoạt ảnh với 3 rắn mẫu</label><a href="/bank" class="bank-link">Ngân hàng câu hỏi · Bộ game →</a></details>`
+     ? `<label>PIN giáo viên<input name="pin" type="password" required placeholder="Nhập PIN của trung tâm"></label><label>Bộ nội dung<select name="grade"><option value="9">KHTN 9</option><option value="7">KHTN 7</option></select></label><details class="advanced"><summary>Cài đặt nâng cao</summary><p>Cô tự chọn trạm trên bản đồ. Chơi xong trở về bản đồ để chọn trạm mới.</p><input type="hidden" name="preset" value="default"><fieldset><legend>Thời lượng bộ mẫu (phút)</legend><div class="minutes">${["Vật lí", "Hóa học", "Sinh học"].map((s, i) => "<label>" + s + '<input type="number" required min="1" max="120" name="time' + i + '" value="15"></label>').join("")}</div></fieldset><label class="practice"><input type="checkbox" name="practice"> Thử hoạt ảnh với 3 rắn mẫu</label><a href="/bank" class="bank-link">Ngân hàng câu hỏi · Bộ game →</a></details>`
      : `
  <label>Mã phòng<input name="code" required maxlength="6" minlength="6" placeholder="6 ký tự" autocapitalize="characters"></label>
  <label>Tên của em<input name="name" maxlength="20" required placeholder="Nhập biệt danh"></label>
@@ -290,7 +290,7 @@ function connect(token: string) {
  }
  ${
    host
-     ? `${playing ? '<details id="room-controls"><summary>Điều khiển phòng</summary>' : '<button id="start">Bốc trạm và bắt đầu</button><p id="hint"></p><details id="room-controls"><summary>Điều khiển phòng</summary>'}
+     ? `${playing ? '<details id="room-controls"><summary>Điều khiển phòng</summary>' : '<button id="start">' + (s.practice ? "Bắt đầu" : "Bắt đầu và chọn trạm") + '</button><p id="hint"></p><details id="room-controls"><summary>Điều khiển phòng</summary>'}
  ${s.practice ? "" : studyButton()}<button id="close">Đóng phòng</button></details>`
      : ""
  }

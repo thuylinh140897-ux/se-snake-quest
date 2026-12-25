@@ -5,7 +5,7 @@ const steps: [string, string, string][] = [
   [
     "🐍",
     "Bắt đầu",
-    "<p>Mỗi bạn có một con rắn dài <b>5 đốt</b>. Cô bốc ngẫu nhiên một trạm, cả lớp cùng chơi trạm đó. Hết trạm, rắn giữ nguyên số đốt để đi tiếp.</p>",
+    "<p>Mỗi bạn có một con rắn dài <b>5 đốt</b>. Cô chọn một trạm trên bản đồ, cả lớp cùng chơi trạm đó. Hết trạm, rắn giữ nguyên số đốt để đi tiếp.</p>",
   ],
   [
     "📝",

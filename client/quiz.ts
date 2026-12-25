@@ -281,7 +281,7 @@ export function setupQuiz(
         html += "</div>";
       } else
         html +=
-          '<p class="ceremony-wait">Chờ cô trở về bản đồ để bốc trạm tiếp theo hoặc tổng kết buổi học.</p>';
+          '<p class="ceremony-wait">Chờ cô trở về bản đồ để chọn trạm tiếp theo hoặc tổng kết buổi học.</p>';
       if (q.feedback && q.shown.length) {
         html +=
           '<details class="ceremony-final-answer"><summary>Ôn lại câu Boss cuối</summary><p>' +
