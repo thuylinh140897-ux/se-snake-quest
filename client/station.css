@@ -27,10 +27,6 @@
   font-weight: 850;
   font-variant-numeric: tabular-nums;
 }
-.station-time time.urgent,
-#taskClock.urgent {
-  color: var(--bad-text);
-}
 .station-progress {
   display: flex;
   align-items: center;

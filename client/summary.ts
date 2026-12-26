@@ -10,6 +10,7 @@ import type {
 import Papa from "papaparse";
 import { download } from "./sheets.ts";
 import { studyButton } from "./study.ts";
+import { answerText, standardAnswer } from "./answer-fields.ts";
 import "./summary.css";
 const esc = (x: unknown) =>
   String(x ?? "")
@@ -17,6 +18,9 @@ const esc = (x: unknown) =>
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
+const lines = (s: string) => esc(s).replaceAll("\n", "<br>");
+const said = (q: QuestionResult, value: string | null, none = "") =>
+  value === null ? none : lines(answerText(q.item, value));
 let reportTitles: string[] = [];
 const stationName = (i: number) =>
   reportTitles[i] ?? stations[i] ?? "Trạm " + (i + 1);
@@ -131,7 +135,7 @@ function historyRows(questions: QuestionResult[], id: string) {
           esc(stationName(q.station)),
           esc(roles[q.item.role]),
           esc(q.item.text),
-          esc(a.value ?? "—"),
+          said(q, a.value, "—"),
           status(a, q.item.role === "recovery"),
           String(a.points),
           q.item.role === "recovery" ? "Phục hồi" : "Lần đầu",
@@ -142,7 +146,7 @@ function historyRows(questions: QuestionResult[], id: string) {
             esc(stationName(q.station)),
             esc(roles[q.item.role]),
             esc(q.item.text),
-            esc(r.value),
+            said(q, r.value),
             r.published
               ? r.correct === true
                 ? "Đúng sau củng cố"
@@ -176,7 +180,7 @@ function questionDetails(q: QuestionResult) {
     '</span></summary><div class="question-body"><div class="knowledge"><b>Kiến thức cần củng cố</b><p>' +
     esc(q.item.focus) +
     '</p></div><div class="knowledge"><b>Đáp án hoặc tiêu chí</b><p>' +
-    esc(q.item.answer) +
+    lines(standardAnswer(q.item, q.item.answer)) +
     "</p><p>" +
     esc(q.item.explanation) +
     "</p></div>" +
@@ -184,7 +188,7 @@ function questionDetails(q: QuestionResult) {
       ["Học sinh", "Bài làm gốc", "Kết quả", "Củng cố sau đó"],
       q.answers.map((a) => [
         esc(a.name),
-        esc(a.value ?? "Chưa nộp"),
+        said(q, a.value, "Chưa nộp"),
         status(a, q.item.role === "recovery"),
         a.reviews
           .map(
@@ -192,7 +196,7 @@ function questionDetails(q: QuestionResult) {
               "Lượt " +
               (i + 1) +
               " · " +
-              esc(r.value) +
+              said(q, r.value) +
               " · " +
               (r.published ? (r.correct ? "Đúng" : "Sai") : "Chưa công bố"),
           )
@@ -526,7 +530,7 @@ function reportTables(report: GameReport) {
             roles[q.item.role],
             q.item.text,
             q.item.role === "recovery" ? "Phục hồi" : "Lần đầu",
-            a.value ?? "",
+            a.value === null ? "" : answerText(q.item, a.value),
             q.item.role === "recovery" && a.status === "correct"
               ? "Đúng ở câu phục hồi"
               : labels[a.status],
@@ -540,7 +544,7 @@ function reportTables(report: GameReport) {
             roles[q.item.role],
             q.item.text,
             "Củng cố " + (i + 1),
-            r.value,
+            answerText(q.item, r.value),
             r.published
               ? r.correct
                 ? "Đúng sau củng cố"

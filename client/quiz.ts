@@ -15,8 +15,10 @@ import { studyButton } from "./study.ts";
 import { endButton } from "./room.ts";
 import {
   answerFields,
+  answerHTML,
+  bindAnswerFields,
   readAnswer,
-  formatAnswer,
+  standardAnswer,
   captureAnswerDraft,
   restoreAnswerDraft,
 } from "./answer-fields.ts";
@@ -41,9 +43,9 @@ const names = {
   blanks: "Điền chỗ trống",
 };
 const solution = (q: QuizView) =>
-  q.feedback?.answer
+  q.feedback?.answer && q.question
     ? '<div class="solution"><b>Đáp án chuẩn</b> · ' +
-      safe(formatAnswer(q.feedback.answer)) +
+      safe(standardAnswer(q.question, q.feedback.answer)) +
       "</div>"
     : "";
 export function setupQuiz(
@@ -210,6 +212,7 @@ export function setupQuiz(
                   exempt ? "✓ Đã miễn phạt" : "Miễn phạt kỹ thuật",
                   `data-id="${p.id}" aria-pressed="${exempt}"${exempt ? " disabled" : ""}`,
                 ),
+              card,
             );
           })
           .join("")}</details>`
@@ -228,7 +231,13 @@ export function setupQuiz(
       answer: q.feedback?.answer,
       rows: people
         .map((p) =>
-          studentRow(p.name, papers[p.id], effect(p), manual ? grading(p) : ""),
+          studentRow(
+            p.name,
+            papers[p.id],
+            effect(p),
+            manual ? grading(p) : "",
+            card,
+          ),
         )
         .join(""),
       after:
@@ -525,7 +534,8 @@ export function setupQuiz(
               : "Chỉ thưởng nếu sai hoặc bỏ lỡ ít nhất 1 câu chung tại trạm này.") +
             "</p>";
         const active = player && q.step === "open" && !q.mine && !q.waiting;
-        if (active) html += '<form id="response">';
+        if (active)
+          html += `<form id="response" data-key="${q.station}-${q.index}">`;
         html += answerFields(card, active);
         if (active) html += "<button>Nộp bài</button></form>";
         if (player && q.waiting)
@@ -535,7 +545,7 @@ export function setupQuiz(
           if (q.mine)
             html +=
               '<p class="paper">Đã nộp · ' +
-              safe(formatAnswer(q.mine.value)) +
+              answerHTML(card, q.mine.value) +
               "</p>";
           else if (review) html += "<p>Em chưa nộp bài.</p>";
           if (fight && q.step === "locked")
@@ -594,7 +604,13 @@ export function setupQuiz(
     }
     if (host && q.reviewing && result)
       html += button("finish", "Trở về tổng kết");
+    // Màn hình vẽ lại (bạn khác thoát, miễn phạt…) không làm mất bài đang làm.
+    const draft = root.querySelector<HTMLFormElement>("#response"),
+      kept = draft && captureAnswerDraft(draft);
     root.innerHTML = html;
+    const again = root.querySelector<HTMLFormElement>("#response");
+    if (again && kept && again.dataset.key === draft.dataset.key)
+      restoreAnswerDraft(again, kept);
     if (host && fight && !q.reviewing) {
       const primary = root.querySelector<HTMLButtonElement>(
         '[data-op="next"],[data-op="advance"],[data-op="lock"]',
@@ -632,12 +648,12 @@ export function setupQuiz(
         send({ op: "begin", rules: { ...rules, autoHP: rules.autoHP === 1 } });
       };
     const form = root.querySelector<HTMLFormElement>("#response");
-    if (form)
+    if (form && card) {
+      bindAnswerFields(form, card);
       form.onsubmit = (e) => {
         e.preventDefault();
         let value: string;
         try {
-          if (!card) return;
           value = readAnswer(form, card);
         } catch (error) {
           return tell(
@@ -646,6 +662,7 @@ export function setupQuiz(
         }
         send({ op: "submit", value });
       };
+    }
     window.dispatchEvent(new CustomEvent("se:quiz-rendered", { detail: q }));
   });
   return (list: Player[]) => {

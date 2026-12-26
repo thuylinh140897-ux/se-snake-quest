@@ -274,7 +274,9 @@ function connect(token: string) {
     );
     if (ceremonyActions) slot.replaceChildren(ceremonyActions);
     else if (primary && !reviewingNow) {
-      slot.replaceChildren(primary);
+      // Nút cộng giờ đi cùng nút chính, ngay cạnh đồng hồ của giáo viên.
+      const extend = main.querySelector("#quiz .station-extend");
+      slot.replaceChildren(...(extend ? [extend] : []), primary);
       primary.classList.add("station-primary");
     } else slot.replaceChildren();
   });

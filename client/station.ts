@@ -6,7 +6,13 @@ import {
   type Prompt,
 } from "../shared.ts";
 import "./station.css";
-import { answerFields, readAnswer, formatAnswer } from "./answer-fields.ts";
+import {
+  answerFields,
+  answerHTML,
+  bindAnswerFields,
+  readAnswer,
+  standardAnswer,
+} from "./answer-fields.ts";
 import { answerStatus, reviewCard, signed, studentRow } from "./review.ts";
 
 const esc = (v: unknown) =>
@@ -32,9 +38,9 @@ function reviewParts(item: unknown) {
 }
 const action = (op: string, label: string, extra = "", cls = "") =>
   `<button type="button" class="${cls}" data-station="${op}" ${extra}>${label}</button>`;
-const solution = (item: Partial<Feedback>) =>
+const solution = (item: Partial<Feedback> & { prompt?: Prompt }) =>
   item.answer
-    ? `<p class="station-solution"><b>Đáp án chuẩn</b><span>${esc(formatAnswer(item.answer))}</span></p>`
+    ? `<p class="station-solution"><b>Đáp án chuẩn</b><span>${esc(item.prompt ? standardAnswer(item.prompt, item.answer) : item.answer)}</span></p>`
     : "";
 /** Ý nghĩa của câu tự chọn, hiện trước khi học sinh quyết định. */
 const purposes: Record<string, string> = {
@@ -44,6 +50,9 @@ const purposes: Record<string, string> = {
 };
 const launch = (icon: string, title: string, note: string) =>
   `<span aria-hidden="true">${icon}</span><h3>${esc(title)}</h3><ol class="station-steps"><li>3 câu chung</li><li class="challenge">2 thử thách</li><li class="recovery">1 phục hồi</li><li class="boss">Boss</li></ol>${note}`;
+/** Chỉ hiện đồng hồ riêng khi câu có hạn trước lúc hết giờ trạm. */
+const ownClock = (t: NonNullable<QuizView["stationTask"]>) =>
+  t.mandatoryDone < t.mandatoryTotal || (t.taskEnd ?? t.end) < t.end;
 /** Đốt vừa nhận sau khi nộp; không tiết lộ đáp án của câu. */
 function gain(t: NonNullable<QuizView["stationTask"]>) {
   if (!t.last) return "";
@@ -60,7 +69,8 @@ export function stationSignature(q: QuizView, role: string) {
     t.revealed,
     t.active,
     t.activeKey,
-    t.taskEnd,
+    // Cộng giờ chỉ đổi đồng hồ, không vẽ lại bài em đang làm.
+    ownClock(t),
     t.mandatoryDone,
     q.waiting,
     t.last,
@@ -99,10 +109,9 @@ export function stationHTML(
       html += gain(t);
       if (card && t.active !== undefined) {
         const optional = t.mandatoryDone >= t.mandatoryTotal,
-          ownClock = !optional || (t.taskEnd ?? t.end) < t.end,
           chosen = t.options.find((o) => o.index === t.active),
           kind = optional ? (chosen?.role ?? "challenge") : "common";
-        html += `<section class="student-question q-${kind}"><div class="station-question-meta"><b>${optional ? roles[kind] : `Câu bắt buộc ${t.active + 1}/${t.mandatoryTotal}`}</b>${optional && chosen?.reward ? `<span class="question-reward">Đúng +${chosen.reward} đốt</span>` : ""}${ownClock ? '<time id="taskClock">--:--</time>' : ""}</div><h3>${esc(card.text)}</h3>`;
+        html += `<section class="student-question q-${kind}"><div class="station-question-meta"><b>${optional ? roles[kind] : `Câu bắt buộc ${t.active + 1}/${t.mandatoryTotal}`}</b>${optional && chosen?.reward ? `<span class="question-reward">Đúng +${chosen.reward} đốt</span>` : ""}${ownClock(t) ? '<time id="taskClock">--:--</time>' : ""}</div><h3>${esc(card.text)}</h3>`;
         if (card.image)
           html += `<img src="${esc(card.image)}" alt="${esc(card.alt || "Hình minh họa câu hỏi")}">`;
         if (!q.mine) {
@@ -117,7 +126,7 @@ export function stationHTML(
               "quiet",
             );
         } else
-          html += `<div class="station-receipt"><b>✓ Đã nhận bài</b><p>${esc(formatAnswer(q.mine.value))}</p><small>Kết quả hiện khi kết thúc trạm.</small></div>`;
+          html += `<div class="station-receipt"><b>✓ Đã nhận bài</b><p>${answerHTML(card, q.mine.value)}</p><small>Kết quả hiện khi kết thúc trạm.</small></div>`;
         html += `</section>`;
       } else if (t.mandatoryDone < t.mandatoryTotal)
         html += `<p class="station-wait">Đang chuyển sang câu bắt buộc tiếp theo…</p>`;
@@ -155,7 +164,7 @@ export function stationHTML(
         html += `<div class="station-myresult"><span>🐍</span><div><h3>${t.phase === "scored" ? "Đã chốt điểm" : "Cùng chữa bài"}</h3><p>Rắn của em có <b><span id="mySnakeLength">${p?.length ?? "…"}</span> đốt</b>${t.phase === "review" ? " · Cô đang kiểm tra kết quả." : ""}</p></div></div><div class="station-results">`;
         for (const item of t.items ?? []) {
           const a = item.mine;
-          html += `<details class="station-result ${a?.correct ? "correct" : a?.correct === false && !a.skipped ? "wrong" : ""}"><summary><span>${roles[item.role] || item.role} · ${esc(item.text)}</span><b>${!a && t.late?.includes(item.index) ? "Trước khi em vào" : answerStatus(a)}</b></summary>${reviewParts(item)}<p><b>Bài của em:</b> ${esc(formatAnswer(a?.value) || (a?.skipped ? "Đã bỏ qua" : "Chưa nộp"))}</p>${solution(item)}${a && a.correct !== null ? `<small>${a.points > 0 ? "+" : ""}${a.points} đốt${item.role === "recovery" && a.correct && !a.points ? " · Ôn tập, không nhận thưởng" : ""}</small>` : ""}</details>`;
+          html += `<details class="station-result ${a?.correct ? "correct" : a?.correct === false && !a.skipped ? "wrong" : ""}"><summary><span>${roles[item.role] || item.role} · ${esc(item.text)}</span><b>${!a && t.late?.includes(item.index) ? "Trước khi em vào" : answerStatus(a)}</b></summary>${reviewParts(item)}<p><b>Bài của em:</b> ${a?.value ? answerHTML(item.prompt ?? { kind: "essay", text: item.text }, a.value) : a?.skipped ? "Đã bỏ qua" : "Chưa nộp"}</p>${solution(item)}${a && a.correct !== null ? `<small>${a.points > 0 ? "+" : ""}${a.points} đốt${item.role === "recovery" && a.correct && !a.points ? " · Ôn tập, không nhận thưởng" : ""}</small>` : ""}</details>`;
         }
         html += `</div>`;
       }
@@ -165,7 +174,7 @@ export function stationHTML(
   if (t.phase === "ready") {
     html += `<div class="station-intro station-launch">${launch(icon, title, host ? action("start", "▶ Bắt đầu trạm", "", "primary station-main") : "<p>Chờ giáo viên bắt đầu.</p>")}</div>`;
   } else if (t.phase === "working") {
-    html += `<div class="station-intro"><h3>Cả lớp đang làm bài</h3><p>Các câu bắt buộc tự chuyển theo đồng hồ. Học sinh tự chọn các nhiệm vụ còn lại. Câu chấm tự động cộng đốt ngay khi nộp, câu tự luận cộng sau khi cô duyệt. Đáp án mở khi kết thúc trạm.</p>${host ? action("close", "Kết thúc trạm & chữa bài", "", "primary station-main") : ""}</div>`;
+    html += `<div class="station-intro"><h3>Cả lớp đang làm bài</h3><p>Các câu bắt buộc tự chuyển theo đồng hồ. Học sinh tự chọn các nhiệm vụ còn lại. Câu chấm tự động cộng đốt ngay khi nộp, câu tự luận cộng sau khi cô duyệt. Đáp án mở khi kết thúc trạm.</p>${host ? `<div class="station-extend" role="group" aria-label="Cộng thêm thời gian cho câu đang làm">${[30, 60].map((n) => action("extend", `+${n} giây`, `data-seconds="${n}" ${t.roster?.every((p) => p.completed >= p.total) ? "disabled" : ""}`)).join("")}</div>${action("close", "Kết thúc trạm & chữa bài", "", "primary station-main")}` : ""}</div>`;
   }
   if (t.roster?.length && (t.phase === "ready" || t.phase === "working"))
     html += `<div class="station-roster">${t.roster.map((p) => `<div><b>${esc(players.find((person) => person.id === p.id)?.name || p.name)}</b><progress value="${p.completed}" max="${p.total}"></progress><span>${p.completed}/${p.total}</span></div>`).join("")}</div>`;
@@ -218,6 +227,7 @@ export function stationHTML(
               a,
               a && !a.skipped && a.correct !== null ? signed(a.points) : "",
               controls,
+              paper.prompt,
             );
           },
           adjustable = people.filter((p) => grading(p));
@@ -261,11 +271,12 @@ export function bindStation(
   root.querySelectorAll<HTMLButtonElement>("[data-station]").forEach(
     (b) =>
       (b.onclick = () => {
-        const { station, target, id, correct } = b.dataset;
+        const { station, target, id, correct, seconds } = b.dataset;
         send({
           op: "station:" + station,
           ...(target === undefined ? {} : { target: Number(target) }),
           ...(id ? { id } : {}),
+          ...(seconds ? { seconds: Number(seconds) } : {}),
           ...(correct === undefined ? {} : { correct: correct === "true" }),
         });
       }),
@@ -306,7 +317,8 @@ export function bindStation(
   if (reveal)
     reveal.onchange = () => send({ op: "station:show", field: "all" });
   const form = root.querySelector<HTMLFormElement>("#stationResponse");
-  if (form)
+  if (form && q.question) {
+    bindAnswerFields(form, q.question);
     form.onsubmit = (e) => {
       e.preventDefault();
       let value: string;
@@ -318,7 +330,7 @@ export function bindStation(
           error instanceof Error ? error.message : "Hãy kiểm tra bài làm.",
         );
       }
-      const submit = form.querySelector<HTMLButtonElement>("button");
+      const submit = form.querySelector<HTMLButtonElement>("#stationSubmit");
       if (submit) submit.disabled = true;
       send({ op: "station:submit", target: q.stationTask!.active, value });
       // The authoritative receipt arrives over the socket. A retry remains possible after a lost acknowledgement.
@@ -326,6 +338,7 @@ export function bindStation(
         if (submit?.isConnected) submit.disabled = false;
       }, 5000);
     };
+  }
 }
 export function tickStation(q: QuizView, offset: number) {
   const t = q.stationTask!;
@@ -335,10 +348,6 @@ export function tickStation(q: QuizView, offset: number) {
     if (!el) return;
     const seconds = Math.max(0, Math.ceil((end ? end - now : fallback) / 1000));
     el.textContent = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
-    el.classList.toggle(
-      "urgent",
-      !!end && seconds <= (id === "taskClock" ? 10 : 60),
-    );
   };
   timer(
     "stationClock",

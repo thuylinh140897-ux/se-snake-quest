@@ -1,22 +1,57 @@
+/* Ô trả lời dùng chung; màu, viền, bóng lấy từ party.css. */
 .answer-help {
-  font-size: 13px;
+  margin: 4px 0 10px;
+  font-size: 15px;
   color: var(--muted);
-  line-height: 1.6;
+  line-height: 1.5;
+}
+.answer-help b {
+  color: var(--text);
+  white-space: nowrap;
+}
+#quiz .answer-field {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+#quiz .answer-field + .answer-field {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 2px dashed var(--line);
+}
+.answer-label {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.4;
+  color: var(--text);
+}
+.answer-field.missing > .answer-label {
+  color: var(--bad-text);
+}
+.answer-alert {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #ffd9df;
+  color: #a30f2a;
+  font-size: 15px;
+  font-weight: 800;
 }
 .answer-parts {
   display: grid;
   gap: 12px;
-  margin: 16px 0;
+  margin: 12px 0;
 }
 .answer-part {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(130px, 34%);
+  grid-template-columns: minmax(0, 1fr) minmax(130px, 40%);
   align-items: center;
-  gap: 16px;
-  padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: 13px;
-  background: var(--raised);
+  gap: 10px 16px;
+  padding: 12px 14px;
   min-width: 0;
 }
 .answer-part > span {
@@ -25,23 +60,26 @@
   overflow-wrap: anywhere;
 }
 .answer-part > span b {
-  color: var(--good-text);
   margin-right: 5px;
 }
-.answer-part input,
-.answer-part select {
-  min-width: 0;
-  width: 100%;
-  padding: 11px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--well);
-  color: var(--text);
-  font: inherit;
-}
 .answer-part em {
-  font-size: 12px;
+  text-shadow: none;
+  font-size: 13px;
+  font-style: normal;
   color: var(--muted);
+}
+/* Ô đang nhập không bị thanh câu hỏi hay nút nộp bài che. */
+.answer-field :is(input, textarea) {
+  scroll-margin: 80px 0 96px;
+}
+.answer-field input[type="text"] {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 10px 12px;
+}
+.answer-line {
+  max-width: 520px;
 }
 .answer-read-options {
   padding: 12px 16px;
@@ -53,51 +91,298 @@
   margin: 7px 0;
   line-height: 1.5;
 }
-.answer-multi input {
-  accent-color: var(--green);
+
+/* Ô chọn không có chữ cái đầu dòng: thẻ chất, vật liệu, Có/Không */
+.choices.answer-tiles {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
 }
-.answer-parts input:focus,
-.answer-parts select:focus {
-  outline: 2px solid #57dfc4;
+.choices.answer-chips {
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+}
+.answer-chips span {
+  font-size: clamp(18px, 5vw, 21px);
+  font-weight: 800;
+  white-space: nowrap;
+}
+#quiz .answer-chips label {
+  gap: 7px;
+  padding: 8px;
+}
+/* Chọn trong từng dòng hoặc từng ô của bảng */
+.answer-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#quiz .answer-picks label {
+  position: relative;
+  display: grid;
+  flex: 1 1 104px;
+  place-items: center;
+  min-height: 48px;
+  margin: 0;
+  padding: 6px 10px;
+  border: 3px solid var(--line);
+  border-radius: 12px;
+  background: var(--well);
+  box-shadow: 0 3px 0 var(--line);
+  color: var(--text);
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: center;
+  cursor: pointer;
+}
+.answer-picks input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+#quiz .answer-picks label:has(:checked) {
+  border-color: var(--edge);
+  background: var(--electric);
+  box-shadow: 0 3px 0 var(--edge);
+  color: white;
+}
+.answer-picks label:has(:focus-visible) {
+  outline: 4px solid var(--cyan);
   outline-offset: 2px;
 }
-@media (max-width: 600px) {
-  .answer-part {
-    grid-template-columns: 1fr;
-    gap: 10px;
-    padding: 12px;
-  }
-  .answer-part input,
-  .answer-part select {
-    font-size: 16px;
-  }
-  .answer-help {
-    font-size: 12px;
-  }
+.answer-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 6px;
+  table-layout: fixed;
+}
+.answer-table th {
+  padding: 4px;
+  font-size: 16px;
+  font-weight: 800;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.answer-table tbody th {
+  text-align: left;
+}
+#quiz .answer-table .answer-picks label {
+  flex: 1 1 40px;
+  padding: 6px 2px;
+  font-size: 22px;
+}
+
+/* Ghép cặp và sắp xếp bằng cách chạm */
+.answer-match {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.answer-match > div {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.answer-order {
+  display: grid;
+  gap: 10px;
+}
+#quiz .answer-tile {
+  --pair: var(--line);
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 56px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 3px solid var(--pair);
+  border-radius: 14px;
+  background: white;
+  box-shadow: 0 4px 0 var(--pair);
+  color: var(--text);
+  font-family: var(--body);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0;
+  text-align: left;
+  text-shadow: none;
+  text-transform: none;
+}
+.answer-tile span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.answer-tile b {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 4px;
+  border: 2px dashed var(--line);
+  border-radius: 9px;
+  font-family: var(--display);
+  font-size: 18px;
+}
+#quiz .answer-tile.active {
+  border-color: var(--edge);
+  background: var(--gold);
+  box-shadow: 0 4px 0 var(--edge);
+}
+#quiz .answer-tile:not([data-pair=""], .active) {
+  background: color-mix(in srgb, var(--pair) 14%, white);
+}
+.answer-tile:not([data-pair=""]) b {
+  border: 2px solid var(--edge);
+  background: var(--pair);
+  color: white;
+}
+#quiz .answer-order .answer-tile:not([data-pair=""]) {
+  --pair: var(--electric);
+}
+#quiz .answer-tile[data-pair="1"] {
+  --pair: #4930ff;
+}
+#quiz .answer-tile[data-pair="2"] {
+  --pair: #c41ab3;
+}
+#quiz .answer-tile[data-pair="3"] {
+  --pair: #3b8700;
+}
+#quiz .answer-tile[data-pair="4"] {
+  --pair: #b35900;
+}
+#quiz .answer-tile[data-pair="5"] {
+  --pair: #0077b0;
+}
+#quiz .answer-tile[data-pair="6"] {
+  --pair: #b3122f;
+}
+#quiz .answer-tile[data-pair="7"] {
+  --pair: #00796b;
+}
+#quiz .answer-tile[data-pair="8"] {
+  --pair: #7a4a00;
+}
+#quiz .answer-reset {
+  width: auto;
+  min-height: 40px;
+  margin: 12px 0 0;
+  padding: 6px 14px;
+  font-size: 15px;
 }
 .answer-unit {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin: 16px 0;
+  gap: 10px;
 }
-.answer-unit input {
+.answer-unit input[type="text"] {
   flex: 1;
-  min-width: 0;
   max-width: 260px;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--well);
-  color: var(--text);
-  font: inherit;
-  font-size: 18px;
+  font-size: 21px;
 }
 .answer-unit b {
   font-size: 20px;
 }
-.answer-part em {
+/* Bàn phím số trên điện thoại thường không có dấu trừ. */
+#quiz .answer-sign {
+  display: none;
+  width: 48px;
+  min-height: 48px;
+  margin: 0;
+  padding: 0;
+  font-size: 22px;
+}
+@media (pointer: coarse) {
+  #quiz .answer-sign {
+    display: block;
+  }
+}
+
+/* Bài làm nhiều phần trên màn hình duyệt */
+.answer-said {
+  display: block;
+}
+.answer-said + .answer-said {
+  margin-top: 6px;
+}
+.answer-said small {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.answer-said i {
   font-style: normal;
-  text-shadow: none;
-  transform: none;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.answer-said .ok {
+  color: var(--good-text);
+}
+.answer-said .no {
+  color: var(--bad-text);
+}
+.answer-cells {
+  display: inline-grid;
+  grid-template-columns: auto repeat(var(--cols), auto);
+  gap: 2px 18px;
+}
+
+/* Cộng giờ, cạnh đồng hồ của giáo viên */
+.station-extend {
+  display: flex;
+  gap: 8px;
+}
+#station-primary-slot:has(.station-extend) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+button[data-station="extend"] {
+  width: auto;
+  min-height: 48px;
+  padding: 6px 14px;
+  white-space: nowrap;
+}
+#station-primary-slot button[data-station="extend"] {
+  margin: 0;
+}
+button[data-station="extend"]:not(:disabled) {
+  background: var(--cyan);
+}
+@media (max-width: 600px) {
+  .answer-part {
+    grid-template-columns: 1fr;
+    padding: 12px;
+  }
+  .answer-label {
+    font-size: 17px;
+  }
+  .choices.answer-tiles {
+    grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  }
+  .choices.answer-chips {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .answer-match {
+    gap: 8px;
+  }
+  #quiz .answer-tile {
+    gap: 6px;
+    padding: 8px 6px;
+    font-size: 15.5px;
+  }
+  .answer-tile b {
+    min-width: 26px;
+    height: 26px;
+    font-size: 16px;
+  }
 }

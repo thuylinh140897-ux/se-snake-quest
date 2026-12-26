@@ -363,9 +363,7 @@ select,
 textarea,
 #response textarea,
 #stationResponse textarea,
-.answer-part input,
-.answer-part select,
-.answer-unit input {
+.answer-field input[type="text"] {
   border: 2px solid var(--line);
   border-radius: 12px;
   background: var(--well);
@@ -380,6 +378,7 @@ textarea:focus {
   outline: 3px solid var(--cyan);
   outline-offset: 1px;
 }
+#response textarea,
 #stationResponse textarea {
   min-height: 84px;
   padding: 12px 14px;
@@ -648,9 +647,7 @@ article span {
 #arena-clock:empty {
   display: none;
 }
-#quiz #clock.urgent,
-.station-time time.urgent,
-#taskClock.urgent {
+#quiz #clock.urgent {
   background: #ffd9df;
   color: #a30f2a;
 }
@@ -820,6 +817,8 @@ article span {
   font-weight: 800;
 }
 .station-question-meta time {
+  flex: none;
+  white-space: nowrap;
   padding: 0 12px;
   border: 3px solid var(--edge);
   border-radius: 12px;
@@ -894,6 +893,14 @@ article span {
 #response > button {
   min-height: 56px;
   font-size: 22px;
+}
+/* Câu dài vẫn luôn thấy nút nộp bài. */
+#quiz #stationSubmit,
+#quiz #response > button {
+  margin-top: 16px;
+  position: sticky;
+  bottom: 10px;
+  z-index: 5;
 }
 .paper,
 .solution {

@@ -1,6 +1,6 @@
 // Thẻ duyệt đáp án của giáo viên, dùng chung cho câu trong trạm, câu Boss và lượt củng cố.
 import type { Prompt, Submission } from "../shared.ts";
-import { answerFields, formatAnswer } from "./answer-fields.ts";
+import { answerFields, answerHTML, standardAnswer } from "./answer-fields.ts";
 import "./review.css";
 
 const esc = (v: unknown) =>
@@ -31,6 +31,7 @@ export function studentRow(
   a: Partial<Submission> | undefined,
   effect: string,
   controls = "",
+  prompt: Prompt = { kind: "essay", text: "" },
 ) {
   const state = !a
     ? "none"
@@ -43,15 +44,7 @@ export function studentRow(
           : a.correct
             ? "right"
             : "wrong";
-  return `<div class="review-row" data-state="${state}"><b>${esc(name)}</b><p>${esc(a && !a.skipped ? formatAnswer(a.value) : "—")}</p><span class="review-mark">${answerStatus(a)}${effect ? ` · ${effect}` : ""}</span>${controls}</div>`;
-}
-function standardAnswer(prompt: Prompt, answer: string) {
-  const at = ["choice", "boolean"].includes(prompt.kind)
-    ? (prompt.options ?? []).indexOf(answer)
-    : -1;
-  return (
-    (at < 0 ? "" : String.fromCharCode(65 + at) + ". ") + formatAnswer(answer)
-  );
+  return `<div class="review-row" data-state="${state}"><b>${esc(name)}</b><p>${a && !a.skipped ? answerHTML(prompt, a.value, a.checks) : "—"}</p><span class="review-mark">${answerStatus(a)}${effect ? ` · ${effect}` : ""}</span>${controls}</div>`;
 }
 export function reviewCard(card: {
   label: string;
