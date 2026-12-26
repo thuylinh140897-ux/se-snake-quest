@@ -1,7 +1,7 @@
 import { bounds, defaults, stations, type Rules } from "./shared.ts";
 import type { Card } from "./questions.ts";
 import { validBossRules } from "./boss.ts";
-import { structuredKinds, validAnswer } from "./answers.ts";
+import { fieldIssue, structuredKinds, validAnswer } from "./answers.ts";
 export const roles = {
   common: "Chung",
   challenge: "Thử thách",
@@ -134,7 +134,7 @@ export function issue(c: Item) {
         c.parts.some((s) => !text(s, 1500)))
     )
       return "Các ý của câu hỏi chưa đầy đủ.";
-    if (!validAnswer(c, c.answer))
+    if (!validAnswer({ ...c, fields: undefined }, c.answer))
       return "Đáp án câu nhiều ý không đúng cấu trúc.";
   } else if (c.options !== undefined)
     return "Loại câu này không dùng phương án.";
@@ -151,7 +151,7 @@ export function issue(c: Item) {
       !c.accepted.every((s) => text(s, 1200)))
   )
     return "Kiểm tra các đáp án thay thế.";
-  return "";
+  return fieldIssue(c);
 }
 export function validate(g: Game, play = false): string {
   if (

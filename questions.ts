@@ -1,5 +1,6 @@
 import type { Prompt, Feedback } from "./shared.ts";
-export type Card = Prompt & Feedback & { accepted?: string[] };
+export type Card = Prompt &
+  Feedback & { accepted?: string[]; key?: (string[] | null)[] };
 const bool: Pick<Prompt, "kind" | "options"> = {
   kind: "boolean",
   options: ["Đúng", "Sai"],

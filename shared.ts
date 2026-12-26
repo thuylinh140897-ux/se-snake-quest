@@ -72,8 +72,36 @@ export const battleOver = (
   index: number,
   total: number,
 ) => index === total - 1 || (!!battle?.early && battle.hp === 0);
+/** Một ô trả lời trong câu nhiều phần; nội dung lấy đúng từ câu hỏi. */
+export type Field = {
+  type:
+    | "pick"
+    | "order"
+    | "match"
+    | "group"
+    | "table"
+    | "number"
+    | "text"
+    | "essay";
+  label?: string;
+  options?: string[];
+  rows?: string[];
+  cols?: string[];
+  /** Số phương án phải chọn (mặc định 1). */
+  count?: number;
+  /** Ghép cặp: một ý bên phải được dùng cho nhiều ý bên trái. */
+  reuse?: boolean;
+  /** Điền ô: các ô trong phần này đổi chỗ cho nhau được. */
+  swap?: boolean;
+  unit?: string;
+  hint?: string;
+  /** Số dòng của ô tự luận. */
+  lines?: number;
+};
 export type Prompt = {
   parts?: string[];
+  /** Cách trả lời theo từng phần; không có thì suy ra từ `kind`. */
+  fields?: Field[];
   text: string;
   kind:
     | "choice"
@@ -97,6 +125,8 @@ export type Submission = {
   submittedAt?: number;
   assessedAt?: number;
   assessments?: { correct: boolean; at: number }[];
+  /** Kết quả từng phần, chỉ gửi cho giáo viên. */
+  checks?: (boolean | null)[];
   value: string;
   correct: boolean | null;
   points: number;

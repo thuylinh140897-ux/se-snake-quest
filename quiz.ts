@@ -1,6 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import { randomInt } from "node:crypto";
-import { gradeAnswer, validAnswer } from "./answers.ts";
+import { gradeAnswer, promptOf, validAnswer, withChecks } from "./answers.ts";
 import type { QuizView, StudySet, Submission, Feedback } from "./shared.ts";
 import { sample } from "./library.ts";
 import { roles, standard, type Game, type Config, type Item } from "./bank.ts";
@@ -195,14 +195,7 @@ function baseView(
       total: q.bank[run.station].length,
       recovery: false,
       topic: "Củng cố · Không đổi điểm",
-      question: {
-        kind: card.kind,
-        text: card.text,
-        options: card.options,
-        parts: card.parts,
-        image: card.image,
-        alt: card.alt,
-      },
+      question: promptOf(card),
       count: Object.keys(run.answers).length,
       pending: host
         ? Object.values(run.answers).filter((a) => a.correct === null).length
@@ -213,7 +206,7 @@ function baseView(
       v.feedback = {};
       for (const key of v.shown) v.feedback[key] = card[key];
     }
-    if (host && run.step !== "open") v.papers = run.answers;
+    if (host && run.step !== "open") v.papers = withChecks(card, run.answers);
     if (role === "player" && mine)
       v.mine = result ? mine : { value: mine.value };
     return v;
@@ -265,14 +258,13 @@ function baseView(
   }
   if (["open", "locked", "result"].includes(q.step)) {
     const card = q.bank[q.station][q.index];
-    const { kind, text, image, alt, options, parts } = card;
-    v.question = { kind, text, image, alt, options, parts };
+    v.question = promptOf(card);
     if (host && q.step !== "open") v.feedback = { answer: card.answer };
     else if (result) {
       v.feedback = {};
       for (const key of v.shown) v.feedback[key] = card[key];
     }
-    if (host && q.step !== "open") v.papers = a;
+    if (host && q.step !== "open") v.papers = withChecks(card, a);
     if (role === "player") {
       if (mine) v.mine = result ? mine : { value: mine.value };
       if (v.recovery) v.eligible = eligible(q, id);

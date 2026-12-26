@@ -8,7 +8,7 @@ import {
   type Feedback,
 } from "./shared.ts";
 import type { Card } from "./questions.ts";
-import { validAnswer } from "./answers.ts";
+import { promptOf, validAnswer, withChecks } from "./answers.ts";
 
 export type SelfSession = {
   left?: boolean;
@@ -30,6 +30,8 @@ export type StationRun = {
   revealed: boolean;
   started: number;
   end: number;
+  /** Các lần giáo viên cộng thêm giờ, dùng để tính câu cho học sinh vào muộn. */
+  extra?: { at: number; ms: number }[];
   sessions: Record<string, SelfSession>;
   scoreLedger?: Record<string, Record<string, string>>;
 };
@@ -251,10 +253,12 @@ export function joinStation(q: Quiz, id: string, at = Date.now()) {
     return false;
   const s = blank(),
     late: number[] = [];
+  const extra = [...(run.extra ?? [])];
   let opens = run.started;
   for (const i of commons(q)) {
     if (opens <= at) late.push(i);
     opens += q.bank[q.station][i].seconds * 1000;
+    while (extra.length && extra[0].at < opens) opens += extra.shift()!.ms;
   }
   if (late.length >= size(q)) return false;
   s.finished.push(...late);
@@ -278,6 +282,18 @@ export function startStation(q: Quiz, ids: string[], at = Date.now()) {
     const session = blank();
     run.sessions[id] = session;
     next(q, run, session, at);
+  }
+}
+/** Cộng giờ cho các câu đang mở. Câu đã nộp, bỏ qua hoặc hết giờ giữ nguyên. */
+function extend(q: Quiz, run: StationRun, ms: number, at = Date.now()) {
+  run.end += ms;
+  q.end = run.end;
+  (run.extra ??= []).push({ at, ms });
+  for (const s of Object.values(run.sessions)) {
+    if (s.taskEnd) s.taskEnd += ms;
+    for (const [i, end] of Object.entries(s.deadlines ?? {}))
+      if (end > at && !s.finished.includes(Number(i)))
+        s.deadlines![Number(i)] = end + ms;
   }
 }
 export function close(q: Quiz, run: StationRun) {
@@ -435,27 +451,13 @@ export function stationView(
     );
     if (run.phase === "working" && s?.active !== undefined) {
       const c = q.bank[q.station][s.active];
-      v.question = {
-        kind: c.kind,
-        parts: c.parts,
-        text: c.text,
-        options: c.options,
-        image: c.image,
-        alt: c.alt,
-      };
+      v.question = promptOf(c);
       const p = paper(q, s.active)[id];
       if (p) v.mine = { value: p.value };
     }
     if (run.revealed)
       t.items = q.bank[q.station].slice(0, n).map((c, i) => ({
-        prompt: {
-          kind: c.kind,
-          text: c.text,
-          parts: c.parts,
-          options: c.options,
-          image: c.image,
-          alt: c.alt,
-        },
+        prompt: promptOf(c),
         index: i,
         key: offset(q, q.station, i),
         role: c.role,
@@ -481,14 +483,7 @@ export function stationView(
       }));
     if (run.revealed)
       t.papers = q.bank[q.station].slice(0, n).map((c, i) => ({
-        prompt: {
-          kind: c.kind,
-          text: c.text,
-          parts: c.parts,
-          options: c.options,
-          image: c.image,
-          alt: c.alt,
-        },
+        prompt: promptOf(c),
         index: i,
         key: offset(q, q.station, i),
         role: c.role,
@@ -504,7 +499,7 @@ export function stationView(
                     { value: "", correct: false, points: 0, skipped: true },
                   ]),
               ),
-              ...paper(q, i),
+              ...withChecks(c, paper(q, i)),
             }
           : {},
       }));
@@ -631,7 +626,9 @@ export function stationActions(
       return "";
     }
     if (role !== "host") return "Không có quyền.";
-    if (a.revision !== q.revision) return "Lượt đã thay đổi. Hãy kiểm tra lại.";
+    // Cộng giờ được bấm liên tiếp nên không phụ thuộc lượt cập nhật trước đó.
+    if (a.op !== "station:extend" && a.revision !== q.revision)
+      return "Lượt đã thay đổi. Hãy kiểm tra lại.";
     seedPaidLedger(q, run);
     let settle = false;
     if (a.op === "station:start" && run.phase === "ready") {
@@ -644,6 +641,17 @@ export function stationActions(
           .filter((p) => p.active !== 0)
           .map((p) => String(p.id)),
       );
+    } else if (a.op === "station:extend") {
+      if (a.seconds !== 30 && a.seconds !== 60)
+        return "Chỉ cộng thêm 30 hoặc 60 giây.";
+      if (
+        run.phase !== "working" ||
+        !Object.values(run.sessions).some(
+          (s) => !s.left && s.finished.length < size(q),
+        )
+      )
+        return "Không còn câu nào đang mở để cộng thêm giờ.";
+      extend(q, run, a.seconds * 1000);
     } else if (a.op === "station:close" && run.phase === "working") {
       close(q, run);
       settle = true;
